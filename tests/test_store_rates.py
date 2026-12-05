@@ -24,9 +24,8 @@ DAY = date(2024, 1, 2)
 
 
 @pytest.fixture(autouse=True)
-def _restore_path_and_refuse_network(monkeypatch):
-    """Every test here works offline, and none leaves currens pointing at its scratch file."""
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", service._CURRENT_DB_PATH)
+def _refuse_network(monkeypatch):
+    """Every test here works offline. (conftest.py restores the cache path.)"""
 
     def refuse(*args, **kwargs):
         raise AssertionError("no network in these tests")
