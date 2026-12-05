@@ -16,6 +16,10 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# Only the compiled catalogs: gettext reads .mo; the .po/.pot sources stay in the repo.
+currens = ["locales/*/LC_MESSAGES/*.mo"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
