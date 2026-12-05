@@ -22,7 +22,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     action.add_argument(
         "--recreate",
         action="store_true",
-        help="delete every cached rate and start from an empty cache",
+        help="delete every cached rate and start from an empty cache"
+        " (if the rebuild fails, --init repairs the cache)",
     )
     parser.add_argument(
         "--db",
