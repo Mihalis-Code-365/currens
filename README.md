@@ -70,11 +70,13 @@ Initialize the local schema:
 python -m currens --init
 ```
 
-Drop and recreate the local schema:
+Drop and recreate the local schema (deletes every cached rate):
 
 ```bash
 python -m currens --recreate
 ```
+
+Both act on the default cache unless given `--db PATH`.
 
 `currens` keeps its own canonical `currencies` table. Its ids are stored in every cache, so the
 table is append-only: an id is never renumbered or reused (`1 = EUR`, `2 = USD`, `3 = SEK`).
