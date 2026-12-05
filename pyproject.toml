@@ -24,8 +24,8 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Mihalis-Code-365/currens"
-Issues = "https://github.com/Mihalis-Code-365/currens/issues"
+Repository = "https://github.com/Nikolaos-Paximadakis/currens"
+Issues = "https://github.com/Nikolaos-Paximadakis/currens/issues"
 
 [build-system]
 # 77: the SPDX `license` expression and `license-files` (PEP 639).
