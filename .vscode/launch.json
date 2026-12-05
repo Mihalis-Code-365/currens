@@ -9,6 +9,7 @@
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/src/currens/__main__.py",
+            "args": ["--init"],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"
         }

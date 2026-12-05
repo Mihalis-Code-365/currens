@@ -12,9 +12,6 @@ import pytest
 
 from currens import RateProviderUnavailableError
 from currens.apis import rate_sources
-from currens.collector import core
-from currens.db import session as db_session
-from currens.db.models import Base
 from currens.service import (
     _normalize_provider_rows,
     configure_service_database,
@@ -166,56 +163,6 @@ def test_bad_cached_rate_does_not_count_as_coverage(monkeypatch, tmp_path) -> No
     assert has_rate(DAY, "SEK", "USD", db_path=currens_db) is False
 
 
-# --- 4. the legacy collector --------------------------------------------------------------
-
-
-@pytest.fixture
-def collector_db(monkeypatch, tmp_path):
-    currens_db = tmp_path / "currens.db"
-    db_session.configure_database(db_path=currens_db)
-    Base.metadata.create_all(bind=db_session.engine)
-    yield currens_db
-    db_session.configure_database()
-
-
-@pytest.mark.parametrize(
-    "rows",
-    [
-        [{"date": "2025-04-16", "value": 0}],
-        [{"date": "2025-04-16", "value": -10}],
-        {"unexpected": "object"},
-        [{"date": "2025-04-16", "value": 10}, {"date": "2025-04-16", "value": 5}],
-    ],
-    ids=["zero", "negative", "not-a-list", "conflicting-duplicate"],
-)
-def test_collector_stores_nothing_from_a_bad_riksbank_answer(
-    monkeypatch, collector_db, capsys, rows
-) -> None:
-    monkeypatch.setattr(
-        core, "get_exchange_rates_from_riksbank", lambda *args, **kwargs: rows
-    )
-
-    core.store_riksbank_rates(currency_id=2, start_date="2025-04-16")
-
-    assert "Error" in capsys.readouterr().out
-    assert has_rate(DAY, "USD", "SEK", db_path=collector_db) is False
-
-
-def test_collector_stores_nothing_from_a_bad_ecb_answer(
-    monkeypatch, collector_db, capsys
-) -> None:
-    monkeypatch.setattr(
-        core,
-        "get_exchange_rates_from_european_central_bank",
-        lambda *args, **kwargs: [{"date": "2025-04-16", "value": 0}],
-    )
-
-    core.store_european_central_bank_rates(1, 2, start_date="2025-04-16")
-
-    assert "Error" in capsys.readouterr().out
-    assert has_rate(DAY, "EUR", "USD", db_path=collector_db) is False
-
-
 # --- review follow-ups on #21 -------------------------------------------------------------
 
 
@@ -248,16 +195,3 @@ def test_rate_too_small_to_store_raises_unavailable(monkeypatch, tmp_path) -> No
 
     with pytest.raises(RateProviderUnavailableError):
         get_rate(DAY, "USD", "SEK", db_path=tmp_path / "currens.db")
-
-
-def test_collector_stores_a_good_ecb_answer(monkeypatch, collector_db) -> None:
-    monkeypatch.setattr(
-        core,
-        "get_exchange_rates_from_european_central_bank",
-        lambda *args, **kwargs: [{"date": "2025-04-16", "value": 1.25}],
-    )
-
-    core.store_european_central_bank_rates(1, 2, start_date="2025-04-16")
-
-    _no_network(monkeypatch)
-    assert get_rate(DAY, "EUR", "USD", db_path=collector_db) == Decimal("1.25")

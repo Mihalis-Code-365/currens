@@ -144,7 +144,7 @@ def test_get_rate_is_unchanged_by_provenance(monkeypatch, tmp_path, pair) -> Non
 
 
 def test_recreated_table_regains_the_columns_despite_user_version_2(tmp_path) -> None:
-    # The collector's --recreate drops and recreates the table; user_version stays 2.
+    # The legacy collector's --recreate (removed in #35) recreated the table at user_version 2.
     db = tmp_path / "c.db"
     get_rate_record(DAY, "SEK", "SEK", db_path=db)
     with sqlite3.connect(db) as connection:

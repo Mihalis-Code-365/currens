@@ -48,34 +48,32 @@ def test_compiled_catalog_covers_every_source_message(lang) -> None:
         assert _placeholders(translated) == _placeholders(msgid), f"{lang}: {msgid!r}"
 
 
-def test_collector_works_without_setup_translation(tmp_path) -> None:
-    # Before #3 the collector used a builtin `_` that only the CLI installed, so a library
-    # caller's init_db() crashed with NameError. A fresh interpreter has no such builtin.
+def test_cli_works_without_a_builtin_underscore(tmp_path) -> None:
+    # Before #3 the messages used a builtin `_` that only the CLI installed, so importing
+    # them as a library crashed with NameError. A fresh interpreter has no such builtin.
     import os
     import subprocess
     import sys
 
-    script = (
-        "from currens.db import session; from currens.collector import core; "
-        f"session.configure_database(db_path={str(tmp_path / 'c.db')!r}); core.init_db()"
-    )
     result = subprocess.run(
-        [sys.executable, "-c", script],
+        [sys.executable, "-m", "currens", "--init", "--db", str(tmp_path / "c.db")],
         capture_output=True,
         text=True,
-        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        encoding="utf-8",
+        env={
+            **os.environ,
+            "PYTHONPATH": str(ROOT / "src"),
+            "PYTHONIOENCODING": "utf-8",
+        },
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert "Database initialization complete." in result.stdout
+    assert result.stdout.strip() == "Η βάση δεδομένων αρχικοποιήθηκε."
 
 
-def test_setup_translation_switches_collector_messages_to_greek(
-    monkeypatch, capsys
-) -> None:
+def test_setup_translation_switches_messages_to_greek(monkeypatch) -> None:
     import builtins
 
-    from currens.collector import core
     from currens.utils import multilanguage_support
 
     # Put back exactly what was there, including the absence of a builtin `_`.
@@ -88,7 +86,9 @@ def test_setup_translation_switches_collector_messages_to_greek(
         monkeypatch.setattr(builtins, "_", None, raising=False)
         monkeypatch.delattr(builtins, "_")
 
+    assert multilanguage_support._("Database recreated.") == "Database recreated."
     multilanguage_support.setup_translation("el")
-    print(core._("Error fetching data: {error}").format(error="x"))
-
-    assert capsys.readouterr().out.strip() == "Σφάλμα κατά την ανάκτηση δεδομένων: x"
+    assert (
+        multilanguage_support._("Database recreated.")
+        == "Η βάση δεδομένων δημιουργήθηκε εκ νέου."
+    )

@@ -508,8 +508,8 @@ def _migrate(connection: sqlite3.Connection) -> None:
         _delete_invalid_riksbank_rows(connection)
         connection.execute("PRAGMA user_version = 1")
     # Nullable provenance columns (#23); rows cached before keep NULLs. Checked on every
-    # open, not gated on user_version: the collector's --recreate drops and recreates the
-    # table without them while the version in the file header stays at 2.
+    # open, not gated on user_version: the legacy collector's --recreate (removed in #35)
+    # recreated the table without them while the version in the file header stayed at 2.
     existing = {
         row[1] for row in connection.execute("PRAGMA table_info(exchange_rates)")
     }

@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 uv sync
 
 # Initialize / manage the local DB
-python -m currens --init                 # Initialize database
+python -m currens --init                 # Initialize database (add --db PATH for another file)
 python -m currens --recreate             # Drop and recreate database
 
 # Tests (pytest is in the `dev` dependency group, installed by `uv sync`)
@@ -32,12 +32,10 @@ uv run ruff format src/
 **Runtime flow:** calling application → `currens.service` → `apis/rate_sources.py` + local SQLite cache. currens is a standalone ECB/Riksbank rate cache; it contains no code for any particular app
 
 - `src/currens/service.py` — Primary in-process API: `store_rates` (load a caller's own rows, all or nothing), exact-date lookup, period prefetch, and date-specific prefetch. `get_rate_record` returns the rate with its provenance (`series_id`, `fetched_at` in UTC, `inverted`, `origin`; #23, schema `user_version` 2). Rows cached earlier keep NULLs. `provider_for(base, target)` returns `"ECB"` or `"Riksbank"` with no network or cache access (#33); it raises `UnsupportedCurrencyError` for an unknown code or a pair without EUR/SEK, and a plain `ValueError` for a same-currency pair (no provider serves it). It wraps `_provider_route`, the only copy of the routing rule, which `_require_provider_route` and the fetch dispatch also use. Cache choice (#40): `configure_service_database(path)` (public) sets the process-wide cache path; every public `db_path=` / `currens_db_path=` calls it first, so that path persists for later calls (even if the call raises). `using_service_database(path)` restores the previous path on block exit
-- `src/currens/__main__.py` — CLI entry point; supports `--init` and `--recreate`
+- `src/currens/__main__.py` — CLI entry point (`--init` / `--recreate`, optional `--db PATH`), a thin layer over `configure_service_database`. The SQLAlchemy collector, `db/session.py` / `db/models.py`, and `.env` / `CURRENS_DATABASE_URL` support were removed in #35; runtime dependencies are only `tzdata`
 - `src/currens/apis/rate_sources.py` — ECB and Riksbank fetchers
-- `src/currens/collector/core.py` — legacy collector behind the CLI: `init_db` / `recreate_db` (seeds the `CURRENCIES` table) and `store_riksbank_rates` / `store_european_central_bank_rates`
 - `src/currens/utils/currency.py` — `CURRENCIES`, the one append-only currency table (ids 1–30, stored in every cache, so never renumbered or reused; routing relies on `1=EUR` and `3=SEK`, the v1 Riksbank repair on `2=USD`). It lists every currency both the ECB and the Riksbank publish daily. A pair needs EUR (→ ECB) or SEK (→ Riksbank) on one side; any other pair raises `UnsupportedCurrencyError` (no derived cross rates, #24)
-- `src/currens/db/session.py` / `src/currens/db/models.py` — legacy SQLAlchemy support used by older collector code
-- `src/currens/utils/multilanguage_support.py` — gettext-based i18n for CLI/collector messages: modules `from currens.utils.multilanguage_support import _` (English until `setup_translation(lang_code)` switches it; it also still installs the builtin). Locales in `locales/` (Greek `el`, English `en`). Library exception messages stay English on purpose
+- `src/currens/utils/multilanguage_support.py` — gettext-based i18n for CLI messages: modules `from currens.utils.multilanguage_support import _` (English until `setup_translation(lang_code)` switches it; it also still installs the builtin). Locales in `locales/` (Greek `el`, English `en`). Library exception messages stay English on purpose
 
 **Database contract:** `currens` owns its own SQLite cache and canonical `currencies` rows. A caller loads rates it already holds with `store_rates`; everything else is fetched from the provider on demand. Opening a cache older than v1 runs `_delete_invalid_riksbank_rows` once, a cache-integrity migration of Riksbank rows currens' own pre-#10 service fetched inverted and the legacy collector stored without SEK in the pair.
 
