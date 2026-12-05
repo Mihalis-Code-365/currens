@@ -9,7 +9,13 @@ from decimal import Decimal
 import pytest
 
 import currens
-from currens import configure_service_database, has_rate, store_rates
+from currens import (
+    UnsupportedCurrencyError,
+    configure_service_database,
+    has_rate,
+    store_rates,
+    using_service_database,
+)
 from currens import service
 from currens.apis import rate_sources
 
@@ -66,4 +72,51 @@ def test_a_per_call_db_path_also_repoints_later_calls(tmp_path) -> None:
     assert not has_rate(DAY, "EUR", "USD")
 
     configure_service_database(stocked)
+    assert has_rate(DAY, "EUR", "USD")
+
+
+def test_store_rates_currens_db_path_also_repoints_later_calls(tmp_path) -> None:
+    db = tmp_path / "cache.db"
+
+    store_rates(
+        [(DAY, "EUR", "USD", Decimal("1.1"))],
+        source="ECB",
+        origin="test",
+        currens_db_path=db,
+    )
+
+    assert has_rate(DAY, "EUR", "USD")
+
+
+def test_no_argument_keeps_the_current_path(tmp_path) -> None:
+    db = tmp_path / "cache.db"
+    configure_service_database(db)
+    store_rates([(DAY, "EUR", "USD", Decimal("1.1"))], source="ECB", origin="test")
+
+    configure_service_database()
+
+    assert has_rate(DAY, "EUR", "USD")
+
+
+def test_the_path_is_set_even_when_the_call_raises(tmp_path) -> None:
+    stocked = tmp_path / "stocked.db"
+    empty = tmp_path / "empty.db"
+    configure_service_database(stocked)
+    store_rates([(DAY, "EUR", "USD", Decimal("1.1"))], source="ECB", origin="test")
+
+    with pytest.raises(UnsupportedCurrencyError):
+        has_rate(DAY, "XXX", "USD", db_path=empty)
+
+    assert not has_rate(DAY, "EUR", "USD")
+
+
+def test_a_path_set_inside_using_service_database_ends_with_the_block(tmp_path) -> None:
+    stocked = tmp_path / "stocked.db"
+    configure_service_database(stocked)
+    store_rates([(DAY, "EUR", "USD", Decimal("1.1"))], source="ECB", origin="test")
+
+    with using_service_database(tmp_path / "block.db"):
+        configure_service_database(tmp_path / "inner.db")
+        assert not has_rate(DAY, "EUR", "USD")
+
     assert has_rate(DAY, "EUR", "USD")

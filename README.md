@@ -13,9 +13,6 @@
 
 ## Public Service API
 
-- `configure_service_database(db_path=None)`: point currens at your own SQLite cache for the rest
-  of the process, creating the file and its schema if needed. With no argument it only makes sure
-  the current cache (by default the one inside the package) exists.
 - `ensure_rates(pairs, start_date, end_date, db_path=None)`
 - `ensure_rates_for_dates(pairs, required_dates, db_path=None)`
 - `get_rate(date, base_currency, target_currency, db_path=None)`
@@ -33,8 +30,12 @@
   `(date, base_code, rate_code, Decimal)` rows into the cache, all or nothing. A row for the same
   date, pair and source is replaced in place; a row cached from another source keeps winning,
   and a row whose reverse pair is already cached for that date is refused.
+- `configure_service_database(db_path=None)`: point currens at your own SQLite cache for all later
+  calls, creating the file and its schema if needed. With no argument it only makes sure the current
+  cache (by default the one inside the package) exists. See [Database](#database).
 - `using_service_database(db_path)`: a context manager that points currens at a cache for the
-  block and restores the previous path afterwards, without touching that file (a test seam).
+  block and restores the previous path afterwards, without touching that file. Useful in tests, or
+  wherever one block needs a different cache.
 
 Currencies at the API boundary use ISO codes, e.g. `EUR`, `USD`, `SEK`.
 
@@ -54,10 +55,12 @@ By default, `currens` stores its cache in:
 currens/src/currens/db/exchange_rates.db
 ```
 
-An application points `currens` at its own cache with `currens.configure_service_database(path)`. The
-`db_path=` argument on lookups and `currens_db_path=` on `store_rates` do the same thing, so the path
-they give stays in effect for later calls too, not only that one. To repoint currens only for a block,
-use `with currens.using_service_database(path):`.
+An application points `currens` at its own cache with `currens.configure_service_database(path)`.
+The `db_path=` argument of every other public function (`currens_db_path=` on `store_rates`) does the
+same thing first, before any other check: the path stays in effect for later calls, not only that
+one, even when the call then raises. To repoint currens only for a block, use
+`with currens.using_service_database(path):`; a path set inside the block also lasts only until the
+block ends.
 
 ## CLI Commands
 
