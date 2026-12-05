@@ -5,7 +5,7 @@ All notable changes to currens are recorded here. The format follows
 [Semantic Versioning](https://semver.org/): while currens is `0.x`, a minor release may change the
 public API (see README, "Public API"), and the entry says so.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-05
 
 The first release on PyPI.
 
