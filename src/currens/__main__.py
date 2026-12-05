@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from currens.service import DEFAULT_DB_PATH, configure_service_database
+from currens.service import _current_db_path, configure_service_database
 from currens.utils.multilanguage_support import _, setup_translation
 
 
@@ -28,7 +28,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--db",
         type=Path,
-        help=f"the cache file (default: {DEFAULT_DB_PATH})",
+        help="the cache file (default: <user cache folder>/currens/exchange_rates.db)",
     )
     return parser.parse_args(argv)
 
@@ -49,7 +49,7 @@ def _drop_tables(db_path: Path) -> None:
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     setup_translation("el")
-    db_path = DEFAULT_DB_PATH if args.db is None else args.db.expanduser().resolve()
+    db_path = _current_db_path() if args.db is None else args.db.expanduser().resolve()
     if args.recreate:
         _drop_tables(db_path)
     configure_service_database(db_path)

@@ -8,11 +8,12 @@ from currens import service
 
 
 @pytest.fixture(autouse=True)
-def _restore_service_database_path(monkeypatch):
-    """Undo any repointing of currens' cache after each test.
+def _isolate_service_database_path(monkeypatch, tmp_path):
+    """Give each test its own default cache, and undo any repointing afterwards.
 
     `configure_service_database` and every public `db_path=` / `currens_db_path=` change the
     process-wide cache path (#40), so without this a test leaves currens pointing at its
-    deleted tmp file for whichever test runs next.
+    deleted tmp file for whichever test runs next. The default itself is the user's real
+    cache folder (#35), which no test may write to.
     """
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", service._CURRENT_DB_PATH)
+    monkeypatch.setattr(service, "_CURRENT_DB_PATH", tmp_path / "default-cache.db")
