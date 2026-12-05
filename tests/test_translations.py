@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALES_DIR = ROOT / "locales"
+LOCALES_DIR = ROOT / "src" / "currens" / "locales"
 
 
 def _source_msgids() -> set[str]:
@@ -92,3 +92,27 @@ def test_setup_translation_switches_messages_to_greek(monkeypatch) -> None:
         multilanguage_support._("Database recreated.")
         == "Η βάση δεδομένων δημιουργήθηκε εκ νέου."
     )
+
+
+def test_catalogs_live_inside_the_package() -> None:
+    # Outside src/currens they are left out of the wheel, and an installed currens silently
+    # falls back to English (#35).
+    from currens.utils import multilanguage_support
+
+    package_dir = ROOT / "src" / "currens"
+    assert multilanguage_support.LOCALES_DIR == package_dir / "locales"
+    for lang in ("el", "en"):
+        assert (LOCALES_DIR / lang / "LC_MESSAGES" / "messages.mo").is_file()
+
+
+def test_package_data_ships_every_compiled_catalog() -> None:
+    # Without the package-data entry the wheel leaves the catalogs out (#35).
+    import tomllib
+
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    globs = config["tool"]["setuptools"]["package-data"]["currens"]
+    package_dir = ROOT / "src" / "currens"
+    shipped = {path for pattern in globs for path in package_dir.glob(pattern)}
+    catalogs = set(LOCALES_DIR.glob("*/LC_MESSAGES/messages.mo"))
+    assert catalogs, "no compiled catalogs found"
+    assert catalogs <= shipped

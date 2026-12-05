@@ -18,9 +18,9 @@ PYTHONPATH=src uv run pytest tests/test_service.py -q
 # Translations: after adding/changing a _("...") message, refresh the catalogs,
 # fill in the new msgstr entries (el, en), then recompile. tests/test_translations.py
 # fails if a compiled catalog is missing a source message.
-pybabel extract --project=currens --version=0.1.0 -o locales/messages.pot src/currens
-pybabel update -i locales/messages.pot -d locales -D messages --no-fuzzy-matching --ignore-obsolete
-pybabel compile -d locales -D messages --statistics
+pybabel extract --project=currens --version=0.1.0 -o src/currens/locales/messages.pot src/currens
+pybabel update -i src/currens/locales/messages.pot -d src/currens/locales -D messages --no-fuzzy-matching --ignore-obsolete
+pybabel compile -d src/currens/locales -D messages --statistics
 
 # Lint & format (ruff is the configured tool)
 uv run ruff check src/
@@ -35,7 +35,7 @@ uv run ruff format src/
 - `src/currens/__main__.py` — CLI entry point (`--init` / `--recreate`, optional `--db PATH`), a thin layer over `configure_service_database`. The SQLAlchemy collector, `db/session.py` / `db/models.py`, and `.env` / `CURRENS_DATABASE_URL` support were removed in #35; runtime dependencies are only `tzdata`
 - `src/currens/apis/rate_sources.py` — ECB and Riksbank fetchers
 - `src/currens/utils/currency.py` — `CURRENCIES`, the one append-only currency table (ids 1–30, stored in every cache, so never renumbered or reused; routing relies on `1=EUR` and `3=SEK`, the v1 Riksbank repair on `2=USD`). It lists every currency both the ECB and the Riksbank publish daily. A pair needs EUR (→ ECB) or SEK (→ Riksbank) on one side; any other pair raises `UnsupportedCurrencyError` (no derived cross rates, #24)
-- `src/currens/utils/multilanguage_support.py` — gettext-based i18n for CLI messages: modules `from currens.utils.multilanguage_support import _` (English until `setup_translation(lang_code)` switches it; it also still installs the builtin). Locales in `locales/` (Greek `el`, English `en`). Library exception messages stay English on purpose
+- `src/currens/utils/multilanguage_support.py` — gettext-based i18n for CLI messages: modules `from currens.utils.multilanguage_support import _` (English until `setup_translation(lang_code)` switches it; it also still installs the builtin). Locales in `src/currens/locales/` (Greek `el`, English `en`); only the `.mo` files ship in the wheel (`[tool.setuptools.package-data]`). Library exception messages stay English on purpose
 
 **Database contract:** `currens` owns its own SQLite cache and canonical `currencies` rows. A caller loads rates it already holds with `store_rates`; everything else is fetched from the provider on demand. Opening a cache older than v1 runs `_delete_invalid_riksbank_rows` once, a cache-integrity migration of Riksbank rows currens' own pre-#10 service fetched inverted and the legacy collector stored without SEK in the pair.
 
