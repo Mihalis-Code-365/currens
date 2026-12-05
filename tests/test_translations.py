@@ -103,3 +103,16 @@ def test_catalogs_live_inside_the_package() -> None:
     assert multilanguage_support.LOCALES_DIR == package_dir / "locales"
     for lang in ("el", "en"):
         assert (LOCALES_DIR / lang / "LC_MESSAGES" / "messages.mo").is_file()
+
+
+def test_package_data_ships_every_compiled_catalog() -> None:
+    # Without the package-data entry the wheel leaves the catalogs out (#35).
+    import tomllib
+
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    globs = config["tool"]["setuptools"]["package-data"]["currens"]
+    package_dir = ROOT / "src" / "currens"
+    shipped = {path for pattern in globs for path in package_dir.glob(pattern)}
+    catalogs = set(LOCALES_DIR.glob("*/LC_MESSAGES/messages.mo"))
+    assert catalogs, "no compiled catalogs found"
+    assert catalogs <= shipped
