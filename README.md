@@ -6,7 +6,7 @@
 
 - ECB and Riksbank exchange-rate fetching
 - local SQLite FX cache storage
-- exact-date rate lookup for any pair with `EUR` or `SEK` on one side (the 30 currencies listed under [Currencies](#currencies))
+- exact-date rate lookup for any pair with `EUR` or `SEK` on one side (the 30 currencies listed under [Currencies](https://github.com/Nikolaos-Paximadakis/currens#currencies))
 - period prefetch and date-specific prefetch
 - loading rates a caller already holds (`store_rates`)
 - an in-process Python API
@@ -40,7 +40,7 @@ Arguments after `*` are keyword-only.
   and a row whose reverse pair is already cached for that date is refused.
 - `configure_service_database(db_path=None)`: point currens at your own SQLite cache for all later
   calls, creating the file and its schema if needed. With no argument it only makes sure the current
-  cache (by default the one in the user's cache folder) exists. See [Database](#database).
+  cache (by default the one in the user's cache folder) exists. See [Database](https://github.com/Nikolaos-Paximadakis/currens#database).
 - `using_service_database(db_path)`: a context manager that points currens at a cache for the
   block and restores the previous path afterwards, without touching that file. Useful in tests, or
   wherever one block needs a different cache.
@@ -50,7 +50,7 @@ Currencies at the API boundary use ISO codes, e.g. `EUR`, `USD`, `SEK`.
 Types and errors:
 
 - `ExchangeRateRecord`: a frozen dataclass: `exchange_rate_date`, `rate` (`Decimal`), `source`,
-  `base_currency_id`, `rate_currency_id` (ids from [Currencies](#currencies)), and the provenance
+  `base_currency_id`, `rate_currency_id` (ids from [Currencies](https://github.com/Nikolaos-Paximadakis/currens#currencies)), and the provenance
   fields above. `.value` and `.target_currency_id` are read-only aliases of `rate` and
   `rate_currency_id`, kept for older callers.
 - `RateProvider`: `Literal["ECB", "Riksbank"]`, what `provider_for` returns.
@@ -99,7 +99,7 @@ By default, `currens` stores its cache in the user's cache folder:
 A cache folder may be cleared by the system or the user. Provider rates are fetched again on
 demand, but rows loaded with `store_rates` are not, so an application that loads its own rates
 should point currens at a path it controls. Caches at the old default inside the package
-(`src/currens/db/exchange_rates.db`, before #35) are not moved: point currens at that file to
+(`src/currens/db/exchange_rates.db`, in checkouts from before this release) are not moved: point currens at that file to
 keep using it.
 
 An application points `currens` at its own cache with `currens.configure_service_database(path)`.
