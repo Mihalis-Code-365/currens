@@ -59,7 +59,9 @@ By default, `currens` stores its cache in the user's cache folder:
 
 A cache folder may be cleared by the system or the user. Provider rates are fetched again on
 demand, but rows loaded with `store_rates` are not, so an application that loads its own rates
-should point currens at a path it controls.
+should point currens at a path it controls. Caches at the old default inside the package
+(`src/currens/db/exchange_rates.db`, before #35) are not moved: point currens at that file to
+keep using it.
 
 An application points `currens` at its own cache with `currens.configure_service_database(path)`.
 The `db_path=` argument of every other public function (`currens_db_path=` on `store_rates`) does the

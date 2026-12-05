@@ -52,8 +52,22 @@ def _user_cache_dir() -> Path:
     return Path.home() / ".cache"
 
 
-# Outside the package, so an installed currens never writes into site-packages (#35).
-DEFAULT_DB_PATH = _user_cache_dir() / "currens" / "exchange_rates.db"
+def _default_db_path() -> Path:
+    """The default cache: `<user cache folder>/currens/exchange_rates.db` (#35).
+
+    Outside the package, so an installed currens never writes into site-packages. Worked out
+    only when the default is used, not at import: with no home directory (an arbitrary uid
+    in a container) `import currens` still works for a caller that names its own cache.
+    """
+    try:
+        return _user_cache_dir() / "currens" / "exchange_rates.db"
+    except RuntimeError as error:
+        raise RuntimeError(
+            "currens found no user cache folder for its default cache; pass db_path= or"
+            " call configure_service_database(path)"
+        ) from error
+
+
 # (id, name, iso_code) rows seeded into every cache's `currencies` table.
 DEFAULT_CURRENCIES = tuple(
     (currency_id, name, iso_code) for currency_id, iso_code, name in CURRENCIES
@@ -64,7 +78,13 @@ SEK_CURRENCY_ID = 3
 # How far back a Riksbank bank day without a rate counts as "maybe late", not "final" (#22).
 RIKSBANK_GAP_WINDOW_DAYS = 7
 
-_CURRENT_DB_PATH = DEFAULT_DB_PATH
+# None until a cache is chosen: the default is then worked out on first use.
+_CURRENT_DB_PATH: Path | None = None
+
+
+def _current_db_path() -> Path:
+    return _default_db_path() if _CURRENT_DB_PATH is None else _CURRENT_DB_PATH
+
 
 RateProvider = Literal["ECB", "Riksbank"]
 
@@ -103,7 +123,7 @@ def configure_service_database(db_path: str | Path | None = None) -> None:
     """Point currens at the SQLite cache at `db_path` for all later calls (#40).
 
     Creates the file and its folder if missing, and creates or migrates the schema. With
-    `db_path=None` it keeps the current path (by default `DEFAULT_DB_PATH`, in the user's
+    `db_path=None` it keeps the current path (by default `_default_db_path()`, in the user's
     cache folder) and only makes sure that cache exists. Every other public function's `db_path=` /
     `currens_db_path=` argument calls this first, before checking anything else, so it too
     repoints all later calls, even when that call then raises. Inside a
@@ -113,6 +133,8 @@ def configure_service_database(db_path: str | Path | None = None) -> None:
     global _CURRENT_DB_PATH
     if db_path is not None:
         _CURRENT_DB_PATH = Path(db_path).expanduser().resolve()
+    else:
+        _CURRENT_DB_PATH = _current_db_path()
     _CURRENT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     _ensure_schema(_CURRENT_DB_PATH)
 
@@ -128,7 +150,7 @@ def using_service_database(db_path: str | Path) -> Iterator[Path]:
     previous = _CURRENT_DB_PATH
     try:
         configure_service_database(db_path)
-        yield _CURRENT_DB_PATH
+        yield _current_db_path()
     finally:
         _CURRENT_DB_PATH = previous
 
@@ -170,7 +192,7 @@ def store_rates(
         if not value.strip():
             raise ValueError(f"store_rates needs a non-empty {name}.")
     checked = [_checked_rate_row(row) for row in rates]
-    with _connect(_CURRENT_DB_PATH) as connection:
+    with _connect(_current_db_path()) as connection:
         # Checks and writes in one write transaction, so another process cannot store the
         # reverse pair between this check and the insert.
         connection.execute("BEGIN IMMEDIATE")
@@ -459,7 +481,7 @@ def get_rates_for_period(
     base_currency_id = _currency_id_from_code(base_currency)
     rate_currency_id = _currency_id_from_code(target_currency)
 
-    with _connect(_CURRENT_DB_PATH) as connection:
+    with _connect(_current_db_path()) as connection:
         rows = connection.execute(
             f"""
             SELECT {_RECORD_COLUMNS}
@@ -603,7 +625,7 @@ def _lookup_rate(
 def _lookup_record(
     base_currency_id: int, rate_currency_id: int, calculation_date: date
 ) -> ExchangeRateRecord | None:
-    with _connect(_CURRENT_DB_PATH) as connection:
+    with _connect(_current_db_path()) as connection:
         direct = _stored_record(
             connection, base_currency_id, rate_currency_id, calculation_date
         )
@@ -726,7 +748,7 @@ def _fetch_and_store_pair(
         end_date=end_date,
         required_dates=required_dates,
     )
-    with _connect(_CURRENT_DB_PATH) as connection:
+    with _connect(_current_db_path()) as connection:
         connection.executemany(
             """
             INSERT OR REPLACE INTO exchange_rates (
