@@ -1,28 +1,61 @@
-import sys
+"""Command-line entry point: create or reset a currens cache (`python -m currens`)."""
 
-from currens.collector.core import (
-    init_db,
-    recreate_db,
-    store_european_central_bank_rates,
-)
+import argparse
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from currens.service import DEFAULT_DB_PATH, configure_service_database
 from currens.utils.multilanguage_support import _, setup_translation
 
 
-def main():
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="python -m currens", description="Create or reset a currens rate cache."
+    )
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument(
+        "--init",
+        action="store_true",
+        help="create the cache, seed the currencies and migrate it (safe to rerun)",
+    )
+    action.add_argument(
+        "--recreate",
+        action="store_true",
+        help="delete every cached rate and start from an empty cache",
+    )
+    parser.add_argument(
+        "--db",
+        type=Path,
+        help=f"the cache file (default: {DEFAULT_DB_PATH})",
+    )
+    return parser.parse_args(argv)
+
+
+def _drop_tables(db_path: Path) -> None:
+    if not db_path.exists():
+        return
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.executescript(
+            """
+            DROP TABLE IF EXISTS exchange_rates;
+            DROP TABLE IF EXISTS currencies;
+            PRAGMA user_version = 0;
+            """
+        )
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = _parse_args(argv)
     setup_translation("el")
-    if "--init" in sys.argv:
-        init_db()
-        print(_("Database initialized."))
-    elif "--recreate" in sys.argv:
-        recreate_db()
+    db_path = DEFAULT_DB_PATH if args.db is None else args.db.expanduser().resolve()
+    if args.recreate:
+        _drop_tables(db_path)
+    configure_service_database(db_path)
+    if args.recreate:
         print(_("Database recreated."))
     else:
-        # store_riksbank_rates(currency_id=2, start_date="2025-01-01")
-        store_european_central_bank_rates(
-            base_currency_id=1,
-            rate_currency_id=2,
-            start_date="2025-04-01",
-        )
+        print(_("Database initialized."))
 
 
 if __name__ == "__main__":

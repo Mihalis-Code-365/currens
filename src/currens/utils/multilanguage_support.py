@@ -1,8 +1,8 @@
-"""gettext-based messages for the CLI and the legacy collector (#3).
+"""gettext-based messages for the CLI (#3).
 
 Modules import `_` from here rather than relying on a builtin: until `setup_translation`
-runs, `_` returns the English message, so importing the collector as a library no longer
-fails with `NameError: _`.
+runs, `_` returns the English message, so importing a module that uses it never fails with
+`NameError: _`.
 """
 
 import gettext
