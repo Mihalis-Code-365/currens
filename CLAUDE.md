@@ -37,7 +37,7 @@ reason (`# pyright: ignore[rule] - why`, `# noqa: S608 - why`). pytest runs with
 
 ## Releasing (#35)
 
-CI (`.github/workflows/ci.yml`) runs ruff and pytest on Linux, macOS and Windows for every PR.
+CI (`.github/workflows/ci.yml`) runs ruff, pyright and pytest on Linux, macOS and Windows for every PR.
 `.github/workflows/release.yml` publishes with PyPI Trusted Publishing (no token; publishers and
 the `pypi` / `testpypi` environments are configured for owner `Nikolaos-Paximadakis`):
 
