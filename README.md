@@ -6,7 +6,7 @@
 
 - ECB and Riksbank exchange-rate fetching
 - local SQLite FX cache storage
-- exact-date rate lookup for any pair with `EUR` or `SEK` on one side (the 30 currencies in `currens.utils.currency`)
+- exact-date rate lookup for any pair with `EUR` or `SEK` on one side (the 30 currencies listed under [Currencies](#currencies))
 - period prefetch and date-specific prefetch
 - loading rates a caller already holds (`store_rates`)
 - an in-process Python API
@@ -18,22 +18,22 @@ below, `ExchangeRateRecord`, `RateProvider` and the three error classes. Import 
 `currens`, e.g. `from currens import get_rate`. Submodules (`currens.service`, `currens.apis`,
 `currens.utils`, `currens.__main__`) and `_`-prefixed names are internal and may change in any
 release. currens is `0.x`: a minor release may still change the public API, and the changelog
-will say so.
+will say so. Arguments after `*` are keyword-only.
 
-- `ensure_rates(pairs, start_date, end_date, db_path=None)`
-- `ensure_rates_for_dates(pairs, required_dates, db_path=None)`
-- `get_rate(date, base_currency, target_currency, db_path=None)`
-- `get_rate_record(date, base_currency, target_currency, db_path=None)`: like `get_rate`, but the
+- `ensure_rates(pairs, start_date, end_date, *, db_path=None)`
+- `ensure_rates_for_dates(pairs, required_dates, *, db_path=None)`
+- `get_rate(calculation_date, base_currency, target_currency, *, db_path=None)`
+- `get_rate_record(calculation_date, base_currency, target_currency, *, db_path=None)`: like `get_rate`, but the
   whole `ExchangeRateRecord`: the rate with its provenance (`series_id`, `fetched_at` in UTC,
   `inverted`, `origin`). The provenance fields are `None` for rows cached before they were recorded
   and for a currency to itself. A row loaded with `store_rates` has only `origin` (the caller's).
-- `has_rate(date, base_currency, target_currency, db_path=None)`
-- `get_rates_for_period(base_currency, target_currency, start_date, end_date, db_path=None)`
+- `has_rate(calculation_date, base_currency, target_currency, *, db_path=None)`
+- `get_rates_for_period(base_currency, target_currency, start_date, end_date, *, db_path=None)`
 - `provider_for(base_currency, target_currency)`: `"ECB"` or `"Riksbank"`, the provider currens asks
   for the pair, with no cache or network access. Raises `UnsupportedCurrencyError` for an unknown code
   or a pair without EUR or SEK, and a plain `ValueError` for a same-currency pair.
   `UnsupportedCurrencyError` is itself a `ValueError`, so catch it first to tell the two apart.
-- `store_rates(rates, source=..., origin=..., currens_db_path=None)`: load your own
+- `store_rates(rates, *, source, origin, currens_db_path=None)`: load your own
   `(date, base_code, rate_code, Decimal)` rows into the cache, all or nothing. A row for the same
   date, pair and source is replaced in place; a row cached from another source keeps winning,
   and a row whose reverse pair is already cached for that date is refused.
@@ -49,7 +49,9 @@ Currencies at the API boundary use ISO codes, e.g. `EUR`, `USD`, `SEK`.
 Types and errors:
 
 - `ExchangeRateRecord`: a frozen dataclass: `exchange_rate_date`, `rate` (`Decimal`), `source`,
-  `base_currency_id`, `rate_currency_id`, and the provenance fields above.
+  `base_currency_id`, `rate_currency_id` (ids from [Currencies](#currencies)), and the provenance
+  fields above. `.value` and `.target_currency_id` are read-only aliases of `rate` and
+  `rate_currency_id`, kept for older callers.
 - `RateProvider`: `Literal["ECB", "Riksbank"]`, what `provider_for` returns.
 - `RateNotPublishedError` (a `ValueError`): the provider answered and publishes no rate for that
   date, e.g. a holiday or weekend. The only error after which walking back to an earlier day
@@ -58,6 +60,15 @@ Types and errors:
   reached or its answer could not be understood, or a recent Riksbank bank day has no rate yet.
   Worth retrying later.
 - `UnsupportedCurrencyError` (a `ValueError`): an unknown code, or a pair without EUR or SEK.
+
+### Currencies
+
+Every currency both the ECB and the Riksbank publish daily, with the id currens stores for it.
+Ids never change and are never reused.
+
+1 EUR, 2 USD, 3 SEK, 4 AUD, 5 BRL, 6 CAD, 7 CHF, 8 CNY, 9 CZK, 10 DKK, 11 GBP, 12 HKD, 13 HUF,
+14 IDR, 15 ILS, 16 INR, 17 ISK, 18 JPY, 19 KRW, 20 MXN, 21 MYR, 22 NOK, 23 NZD, 24 PHP, 25 PLN,
+26 RON, 27 SGD, 28 THB, 29 TRY, 30 ZAR
 
 ## Installation
 
