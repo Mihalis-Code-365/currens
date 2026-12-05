@@ -75,7 +75,7 @@ Ids never change and are never reused.
 Not on PyPI yet; install from GitHub, pinned to a commit:
 
 ```bash
-uv add "currens @ git+https://github.com/Mihalis-Code-365/currens.git@<commit>"
+uv add "currens @ git+https://github.com/Nikolaos-Paximadakis/currens.git@<commit>"
 ```
 
 For development, from a checkout:
