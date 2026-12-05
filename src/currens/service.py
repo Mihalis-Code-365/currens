@@ -10,8 +10,8 @@ import math
 import os
 import sqlite3
 import sys
-from collections.abc import Generator, Sequence
-from typing import Iterable, Iterator, Literal
+from collections.abc import Generator, Iterable, Sequence
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from currens.apis.rate_sources import (
@@ -24,6 +24,7 @@ from currens.errors import (
     RateProviderUnavailableError,
     UnsupportedCurrencyError,
 )
+from currens.utils.narrowing import is_list, is_mapping, is_sequence
 from currens.utils.currency import (
     CURRENCIES,
     get_currency_id_by_iso_code,
@@ -79,11 +80,11 @@ SEK_CURRENCY_ID = 3
 RIKSBANK_GAP_WINDOW_DAYS = 7
 
 # None until a cache is chosen: the default is then worked out on first use.
-_CURRENT_DB_PATH: Path | None = None
+_configured_db_path: Path | None = None
 
 
 def _current_db_path() -> Path:
-    return _default_db_path() if _CURRENT_DB_PATH is None else _CURRENT_DB_PATH
+    return _default_db_path() if _configured_db_path is None else _configured_db_path
 
 
 RateProvider = Literal["ECB", "Riksbank"]
@@ -130,29 +131,29 @@ def configure_service_database(db_path: str | Path | None = None) -> None:
     `using_service_database` block the change lasts only until the block ends, when the
     block's previous path comes back.
     """
-    global _CURRENT_DB_PATH
+    global _configured_db_path
     if db_path is not None:
-        _CURRENT_DB_PATH = Path(db_path).expanduser().resolve()
+        _configured_db_path = Path(db_path).expanduser().resolve()
     else:
-        _CURRENT_DB_PATH = _current_db_path()
-    _CURRENT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    _ensure_schema(_CURRENT_DB_PATH)
+        _configured_db_path = _current_db_path()
+    _configured_db_path.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_schema(_configured_db_path)
 
 
 @contextmanager
-def using_service_database(db_path: str | Path) -> Iterator[Path]:
+def using_service_database(db_path: str | Path) -> Generator[Path]:
     """Point currens at `db_path` for the block, then point it back (#36).
 
     Yields the resolved path. On exit, normal or by exception, the previous path is restored
     by assignment only: the previous file is never created, migrated or touched. Blocks nest.
     """
-    global _CURRENT_DB_PATH
-    previous = _CURRENT_DB_PATH
+    global _configured_db_path
+    previous = _configured_db_path
     try:
         configure_service_database(db_path)
         yield _current_db_path()
     finally:
-        _CURRENT_DB_PATH = previous
+        _configured_db_path = previous
 
 
 def store_rates(
@@ -184,13 +185,8 @@ def store_rates(
     The provider fetch path does not check this, so a later fetch can still add the reverse.
     """
     configure_service_database(currens_db_path)
-    for name, value in (("source", source), ("origin", origin)):
-        if not isinstance(value, str):
-            raise TypeError(
-                f"store_rates' {name} must be a string, not {type(value).__name__}."
-            )
-        if not value.strip():
-            raise ValueError(f"store_rates needs a non-empty {name}.")
+    _require_text("source", source)
+    _require_text("origin", origin)
     checked = [_checked_rate_row(row) for row in rates]
     with _connect(_current_db_path()) as connection:
         # Checks and writes in one write transaction, so another process cannot store the
@@ -247,8 +243,18 @@ def _refuse_reverse_rows(
         seen.add((when, base_id, rate_id))
 
 
+def _require_text(name: str, value: object) -> None:
+    # `object`, not `str`: callers without a type checker can pass anything.
+    if not isinstance(value, str):
+        raise TypeError(
+            f"store_rates' {name} must be a string, not {type(value).__name__}."
+        )
+    if not value.strip():
+        raise ValueError(f"store_rates needs a non-empty {name}.")
+
+
 def _checked_rate_row(row: object) -> tuple[date, int, int, Decimal]:
-    if isinstance(row, (str, bytes)) or not isinstance(row, Sequence) or len(row) != 4:
+    if isinstance(row, (str, bytes)) or not is_sequence(row) or len(row) != 4:
         raise TypeError(
             f"each rate must be a (date, base, rate, Decimal) row, not {row!r}."
         )
@@ -981,18 +987,19 @@ def _fetch_from_riksbank(
 
 def _normalize_provider_rows(
     *,
-    rows,
+    rows: object,
     source: str,
     base_currency_id: int,
     rate_currency_id: int,
     invert_rate: bool,
     series_id: str | None = None,
 ) -> list[ExchangeRateRecord]:
-    is_data_envelope = isinstance(rows, dict) and "data" in rows
-    if is_data_envelope:
+    is_data_envelope = False
+    if is_mapping(rows) and "data" in rows:
+        is_data_envelope = True
         rows = rows["data"]
     # Anything but a list is a malformed answer; iterating a dict would read as "not published".
-    if not isinstance(rows, list):
+    if not is_list(rows):
         raise RateProviderUnavailableError(
             f"Unexpected response from {source}: expected a list of rows, got {rows!r}"
         )
@@ -1002,10 +1009,16 @@ def _normalize_provider_rows(
     for item in rows:
         # A bad row must raise, never be skipped: a skipped row reads as "not published".
         try:
+            if not is_mapping(item):
+                raise TypeError("a row must be a JSON object")
             item_date = _coerce_date(item.get("date"))
             raw_value = item.get("value")
             if raw_value is None:
                 continue
+            if not isinstance(raw_value, str | int | float):
+                raise TypeError(
+                    f"a rate must be a number, not {type(raw_value).__name__}"
+                )
             if not is_data_envelope and math.isnan(float(raw_value)):
                 continue
             provider_rate = Decimal(str(raw_value))
@@ -1057,7 +1070,7 @@ def _is_usable_rate(value: Decimal | float) -> bool:
     return math.isfinite(value) and value > 0
 
 
-def _coerce_date(value) -> date:
+def _coerce_date(value: object) -> date:
     if isinstance(value, date):
         return value
     if value is None:

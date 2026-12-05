@@ -236,38 +236,38 @@ def test_replacing_clears_a_fetched_rows_provenance(tmp_path) -> None:
 
 
 def test_using_service_database_points_and_restores(tmp_path) -> None:
-    before = service._CURRENT_DB_PATH
+    before = service._configured_db_path
     db = tmp_path / "c.db"
     with using_service_database(db) as resolved:
         assert resolved == db.resolve()
         store_rates([(DAY, "USD", "SEK", Decimal("10.5"))], source="f", origin="o")
     assert _rows(db) == 1
-    assert service._CURRENT_DB_PATH == before
+    assert service._configured_db_path == before
 
 
 def test_restores_after_an_exception(tmp_path) -> None:
-    before = service._CURRENT_DB_PATH
+    before = service._configured_db_path
     with pytest.raises(RuntimeError), using_service_database(tmp_path / "c.db"):
         raise RuntimeError("boom")
-    assert service._CURRENT_DB_PATH == before
+    assert service._configured_db_path == before
 
 
 def test_nested_blocks_restore_in_order(tmp_path) -> None:
-    before = service._CURRENT_DB_PATH
+    before = service._configured_db_path
     outer, inner = tmp_path / "a.db", tmp_path / "b.db"
     with using_service_database(outer):
         with using_service_database(inner):
-            assert service._CURRENT_DB_PATH == inner.resolve()
-        assert service._CURRENT_DB_PATH == outer.resolve()
-    assert service._CURRENT_DB_PATH == before
+            assert service._configured_db_path == inner.resolve()
+        assert service._configured_db_path == outer.resolve()
+    assert service._configured_db_path == before
 
 
 def test_exit_does_not_create_the_previous_file(tmp_path, monkeypatch) -> None:
     never = tmp_path / "never" / "c.db"
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", never)
+    monkeypatch.setattr(service, "_configured_db_path", never)
     with using_service_database(tmp_path / "other.db"):
         pass
-    assert service._CURRENT_DB_PATH == never
+    assert service._configured_db_path == never
     assert not never.parent.exists()
 
 

@@ -5,7 +5,10 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from currens.service import _current_db_path, configure_service_database
+from currens.service import (
+    _current_db_path,  # pyright: ignore[reportPrivateUsage] - currens' own CLI
+    configure_service_database,
+)
 from currens.utils.multilanguage_support import _, setup_translation
 
 

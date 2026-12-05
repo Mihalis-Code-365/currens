@@ -154,7 +154,7 @@ def test_riksbank_normal_path_returns_rate(
             InvalidOperation,
         ),
         (("SEK", "USD"), [{"date": "2025-04-16", "value": 0}], DivisionByZero),
-        (RIKSBANK_PAIR, ["not-a-row"], AttributeError),
+        (RIKSBANK_PAIR, ["not-a-row"], TypeError),
     ],
     ids=[
         "bad-date",

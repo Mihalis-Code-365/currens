@@ -16,4 +16,4 @@ def _isolate_service_database_path(monkeypatch, tmp_path):
     deleted tmp file for whichever test runs next. The default itself is the user's real
     cache folder (#35), which no test may write to.
     """
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", tmp_path / "default-cache.db")
+    monkeypatch.setattr(service, "_configured_db_path", tmp_path / "default-cache.db")

@@ -11,16 +11,18 @@ from urllib.request import urlopen
 
 from currens.errors import RateProviderUnavailableError, UnsupportedCurrencyError
 from currens.utils.currency import get_currency_iso_code_by_id
+from currens.utils.narrowing import is_list, is_mapping, item
 
 
 def get_exchange_rates_from_riksbank(
-    rate_currency_id: int, start_date: str, end_date: str = None
-):
+    rate_currency_id: int, start_date: str, end_date: str | None = None
+) -> object:
     """
     Get exchange rates from the Riksbank
     :param rate_currency_id: ID of the foreign currency; the series quotes SEK per 1 unit of it
     :param start_date: Start date for fetching exchange rates
-    :return: List of dicts with date and value; empty when nothing is published
+    :return: The decoded JSON, a list of dicts with date and value (the caller checks its
+        shape); empty when nothing is published
     :raises RateProviderUnavailableError: if the Riksbank could not be reached
     """
     symbol = get_currency_iso_code_by_id(rate_currency_id)
@@ -47,25 +49,32 @@ def get_swedish_bank_days(start_date: str, end_date: str) -> dict[str, bool]:
     """
     url = f"https://api.riksbank.se/swea/v1/CalendarDays/{start_date}/{end_date}"
     data = _load_json(url)
+    days: dict[str, object] = {}
     try:
-        days = {str(day["calendarDate"])[:10]: day["swedishBankday"] for day in data}
-    except (KeyError, TypeError) as exc:
+        if not is_list(data):
+            raise TypeError(f"expected a list of days, got {data!r}")
+        for day in data:
+            days[str(item(day, "calendarDate"))[:10]] = item(day, "swedishBankday")
+    except (KeyError, IndexError, TypeError) as exc:
         raise RateProviderUnavailableError(
             f"Unexpected Riksbank calendar response for {start_date}..{end_date}: {exc!r}"
         ) from exc
-    if not all(isinstance(flag, bool) for flag in days.values()):
-        raise RateProviderUnavailableError(
-            f"Riksbank calendar for {start_date}..{end_date} has a non-boolean swedishBankday"
-        )
-    return days
+    bank_days: dict[str, bool] = {}
+    for when, flag in days.items():
+        if not isinstance(flag, bool):
+            raise RateProviderUnavailableError(
+                f"Riksbank calendar for {start_date}..{end_date} has a non-boolean swedishBankday"
+            )
+        bank_days[when] = flag
+    return bank_days
 
 
 def get_exchange_rates_from_european_central_bank(
     base_currency_id: int,
     rate_currency_id: int,
     start_date: str,
-    end_date: str = None,
-):
+    end_date: str | None = None,
+) -> list[dict[str, object]]:
     """
     Get exchange rates from the European Central Bank using SDMX-JSON
     :param base_currency_id: ID of the base currency (e.g., EUR)
@@ -102,23 +111,33 @@ def get_exchange_rates_from_european_central_bank(
 
     try:
         # Navigate to the "observations" key
-        observations = data["dataSets"][0]["series"]["0:0:0:0:0"]["observations"]
+        observations = item(
+            item(item(item(item(data, "dataSets"), 0), "series"), "0:0:0:0:0"),
+            "observations",
+        )
 
         # Navigate to the "TIME_PERIOD" values for the dates
-        time_periods = data["structure"]["dimensions"]["observation"][0]["values"]
+        time_periods = item(
+            item(item(item(item(data, "structure"), "dimensions"), "observation"), 0),
+            "values",
+        )
+        if not is_mapping(observations) or not is_list(time_periods):
+            raise TypeError(
+                f"observations {observations!r} or periods {time_periods!r} have the wrong type"
+            )
 
-        dates = [time["id"] for time in time_periods]
+        dates = [item(time, "id") for time in time_periods]
         # An observation's key is the index of its period, so pair them by key, never by
         # position, and refuse a series where the two do not line up one to one.
         if set(observations) != {str(index) for index in range(len(dates))}:
             raise RateProviderUnavailableError(
                 f"ECB observations for {key} do not line up with its periods: "
-                f"keys {sorted(observations)} for {len(dates)} periods"
+                f"keys {sorted(map(str, observations))} for {len(dates)} periods"
             )
-        date_value_pairs = []
+        date_value_pairs: list[dict[str, object]] = []
         for index, day in enumerate(dates):
             observation = observations[str(index)]
-            if not isinstance(observation, list) or not observation:
+            if not is_list(observation) or not observation:
                 raise RateProviderUnavailableError(
                     f"Unexpected ECB observation for {key} on {day}: {observation!r}"
                 )
@@ -131,7 +150,7 @@ def get_exchange_rates_from_european_central_bank(
     return date_value_pairs
 
 
-def _load_json(url: str):
+def _load_json(url: str) -> object:
     """Fetch and decode a JSON response.
 
     Returns None when the provider answers successfully with no content (HTTP 204, or an
@@ -154,7 +173,7 @@ def _load_json(url: str):
     if status == 204 or not body.strip():
         return None
     try:
-        data = json.loads(body)
+        data: object = json.loads(body)
     except ValueError as exc:
         raise RateProviderUnavailableError(
             f"Rate provider returned an unparseable response for {url}"
