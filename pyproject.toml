@@ -41,11 +41,23 @@ where = ["src"]
 # py.typed (PEP 561) tells type checkers to use currens' own annotations.
 currens = ["py.typed", "locales/*/LC_MESSAGES/*.mo"]
 
+[tool.pyright]
+# The package is checked strict; tests at standard for now (strict is a later ratchet, #35).
+include = ["src", "tests"]
+strict = ["src"]
+pythonVersion = "3.13"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+enableTypeIgnoreComments = false  # an ignore must be `# pyright: ignore[rule]` with a reason
+reportUnnecessaryTypeIgnoreComment = "error"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.1.1",
     "ruff>=0.11.2",
 ]
