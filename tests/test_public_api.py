@@ -72,3 +72,14 @@ def test_readme_lists_every_currency_with_its_id() -> None:
     assert [(int(i), code) for i, code in listed] == [
         (currency_id, code) for currency_id, code, _name in CURRENCIES
     ]
+
+
+def test_the_package_ships_py_typed() -> None:
+    # PEP 561: without the marker, type checkers ignore currens' annotations (#35).
+    import tomllib
+
+    root = README.parent
+    marker = root / "src" / "currens" / "py.typed"
+    config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert marker.is_file()
+    assert "py.typed" in config["tool"]["setuptools"]["package-data"]["currens"]
