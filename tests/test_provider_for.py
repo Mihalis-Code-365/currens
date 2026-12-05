@@ -5,8 +5,7 @@ from __future__ import annotations
 import pytest
 
 import currens
-from currens import UnsupportedCurrencyError, provider_for
-from currens import service
+from currens import UnsupportedCurrencyError, provider_for, service
 from currens.apis import rate_sources
 
 

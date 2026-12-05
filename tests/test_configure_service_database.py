@@ -13,10 +13,10 @@ from currens import (
     UnsupportedCurrencyError,
     configure_service_database,
     has_rate,
+    service,
     store_rates,
     using_service_database,
 )
-from currens import service
 from currens.apis import rate_sources
 
 DAY = date(2024, 1, 2)

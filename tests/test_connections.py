@@ -20,9 +20,9 @@ from currens import (
     get_rate,
     get_rate_record,
     has_rate,
+    service,
     store_rates,
 )
-from currens import service
 from currens.apis import rate_sources
 
 DAY = date(2024, 1, 2)

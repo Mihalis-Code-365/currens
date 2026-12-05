@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
-from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
-from decimal import Decimal
-from pathlib import Path
 import logging
 import math
 import os
 import sqlite3
 import sys
 from collections.abc import Generator, Iterable, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -24,12 +24,12 @@ from currens.errors import (
     RateProviderUnavailableError,
     UnsupportedCurrencyError,
 )
-from currens.utils.narrowing import is_list, is_mapping, is_sequence
 from currens.utils.currency import (
     CURRENCIES,
     get_currency_id_by_iso_code,
     get_currency_iso_code_by_id,
 )
+from currens.utils.narrowing import is_list, is_mapping, is_sequence
 
 _LOGGER = logging.getLogger(__name__)
 

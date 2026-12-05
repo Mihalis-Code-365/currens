@@ -102,7 +102,7 @@ def test_catalogs_live_inside_the_package() -> None:
     from currens.utils import multilanguage_support
 
     package_dir = ROOT / "src" / "currens"
-    assert multilanguage_support.LOCALES_DIR == package_dir / "locales"
+    assert package_dir / "locales" == multilanguage_support.LOCALES_DIR
     for lang in ("el", "en"):
         assert (LOCALES_DIR / lang / "LC_MESSAGES" / "messages.mo").is_file()
 

@@ -2,9 +2,9 @@
 This module contains functions to fetch data from external APIs.
 """
 
+import json
 from datetime import datetime
 from http.client import HTTPException
-import json
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
