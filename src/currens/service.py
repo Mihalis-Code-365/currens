@@ -75,6 +75,16 @@ class ExchangeRateRecord:
 
 
 def configure_service_database(db_path: str | Path | None = None) -> None:
+    """Point currens at the SQLite cache at `db_path` for all later calls (#40).
+
+    Creates the file and its folder if missing, and creates or migrates the schema. With
+    `db_path=None` it keeps the current path (by default `DEFAULT_DB_PATH`, inside the
+    package) and only makes sure that cache exists. Every other public function's `db_path=` /
+    `currens_db_path=` argument calls this first, before checking anything else, so it too
+    repoints all later calls, even when that call then raises. Inside a
+    `using_service_database` block the change lasts only until the block ends, when the
+    block's previous path comes back.
+    """
     global _CURRENT_DB_PATH
     if db_path is not None:
         _CURRENT_DB_PATH = Path(db_path).expanduser().resolve()

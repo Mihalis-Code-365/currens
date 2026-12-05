@@ -5,6 +5,7 @@ from currens.errors import (
 )
 from currens.service import (
     RateProvider,
+    configure_service_database,
     ensure_rates,
     ensure_rates_for_dates,
     get_rate,
@@ -21,6 +22,7 @@ __all__ = [
     "RateProvider",
     "RateProviderUnavailableError",
     "UnsupportedCurrencyError",
+    "configure_service_database",
     "ensure_rates",
     "ensure_rates_for_dates",
     "get_rate",
