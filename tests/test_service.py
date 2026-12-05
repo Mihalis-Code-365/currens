@@ -47,7 +47,11 @@ def test_schema_migration_drops_only_wrong_riksbank_rows(tmp_path) -> None:
         version = connection.execute("PRAGMA user_version").fetchone()[0]
     finally:
         connection.close()
-    assert remaining == [("2025-06-02", 1, 3), ("2025-06-04", 1, 3), ("2025-06-04", 3, 2)]
+    assert remaining == [
+        ("2025-06-02", 1, 3),
+        ("2025-06-04", 1, 3),
+        ("2025-06-04", 3, 2),
+    ]
     assert version == 2
     assert get_rate(date(2025, 6, 4), "USD", "SEK", db_path=currens_db) == Decimal("10")
 

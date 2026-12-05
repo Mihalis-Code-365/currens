@@ -8,6 +8,7 @@ from currens.db import session as db_session
 from currens.db.models import Base, Currency, ExchangeRate
 from currens.db.session import get_db_session
 from currens.errors import RateProviderUnavailableError
+
 # The service's row checks, so the collector cannot store what get_rate would refuse (#20).
 from currens.service import (
     SEK_CURRENCY_ID,
@@ -26,7 +27,11 @@ def _ensure_cache_schema() -> None:
     to an existing table; create_all never alters one.
     """
     url = db_session.engine.url
-    if url.get_backend_name() == "sqlite" and url.database and url.database != ":memory:":
+    if (
+        url.get_backend_name() == "sqlite"
+        and url.database
+        and url.database != ":memory:"
+    ):
         _ensure_schema(Path(url.database))
 
 
@@ -44,7 +49,9 @@ def init_db():
         existing_ids = {currency_id for currency_id, _code in existing}
         existing_codes = {code for _id, code in existing}
         missing = [
-            row for row in CURRENCIES if row[0] not in existing_ids and row[1] not in existing_codes
+            row
+            for row in CURRENCIES
+            if row[0] not in existing_ids and row[1] not in existing_codes
         ]
         if missing:
             print(_("Pre-populating base currencies..."))
@@ -105,9 +112,9 @@ def store_riksbank_rates(currency_id: int, start_date: str, end_date: str = None
 
     _store_records(records)
     print(
-        _("Successfully stored exchange rates for currency {currency_iso_code}.").format(
-            currency_iso_code=currency_iso_code
-        )
+        _(
+            "Successfully stored exchange rates for currency {currency_iso_code}."
+        ).format(currency_iso_code=currency_iso_code)
     )
 
 
@@ -157,7 +164,9 @@ def store_european_central_bank_rates(
 
 def _store_records(records: list[ExchangeRateRecord]) -> None:
     print(
-        _("Fetched {count} records. Storing them in the database...").format(count=len(records))
+        _("Fetched {count} records. Storing them in the database...").format(
+            count=len(records)
+        )
     )
     _ensure_cache_schema()
     with get_db_session() as session:
@@ -170,7 +179,9 @@ def _store_records(records: list[ExchangeRateRecord]) -> None:
                     rate_currency_id=record.rate_currency_id,
                     rate=float(record.rate),
                     series_id=record.series_id,
-                    fetched_at=None if record.fetched_at is None else record.fetched_at.isoformat(),
+                    fetched_at=None
+                    if record.fetched_at is None
+                    else record.fetched_at.isoformat(),
                     inverted=None if record.inverted is None else int(record.inverted),
                     origin=record.origin,
                 )

@@ -37,7 +37,13 @@ class _FakeResponse:
         return None
 
 
-def _respond(monkeypatch, *, status: int = 200, body: bytes = b"", raises: Exception | None = None):
+def _respond(
+    monkeypatch,
+    *,
+    status: int = 200,
+    body: bytes = b"",
+    raises: Exception | None = None,
+):
     def fake_urlopen(url, timeout=None):
         if raises is not None:
             raise raises
@@ -54,7 +60,9 @@ def _ecb_body(day: date, value: float) -> bytes:
     return json.dumps(
         {
             "dataSets": [{"series": {"0:0:0:0:0": {"observations": {"0": [value]}}}}],
-            "structure": {"dimensions": {"observation": [{"values": [{"id": day.isoformat()}]}]}},
+            "structure": {
+                "dimensions": {"observation": [{"values": [{"id": day.isoformat()}]}]}
+            },
         }
     ).encode()
 
@@ -77,7 +85,12 @@ def test_holiday_raises_rate_not_published(monkeypatch, tmp_path, pair, status) 
 @pytest.mark.parametrize("pair", [ECB_PAIR, RIKSBANK_PAIR])
 @pytest.mark.parametrize(
     "failure",
-    [URLError("connection refused"), TimeoutError("timed out"), _http_error(500), _http_error(400)],
+    [
+        URLError("connection refused"),
+        TimeoutError("timed out"),
+        _http_error(500),
+        _http_error(400),
+    ],
     ids=["url-error", "timeout", "http-500", "http-400"],
 )
 def test_provider_failure_raises_unavailable_not_value_error(
@@ -110,14 +123,18 @@ def test_ecb_normal_path_returns_rate(monkeypatch, tmp_path) -> None:
     # ECB quotes USD per EUR; USD->EUR is the inverse.
     _respond(monkeypatch, body=_ecb_body(CONTROL, 1.25))
 
-    assert get_rate(CONTROL, *ECB_PAIR, db_path=tmp_path / "currens.db") == Decimal("0.8")
+    assert get_rate(CONTROL, *ECB_PAIR, db_path=tmp_path / "currens.db") == Decimal(
+        "0.8"
+    )
 
 
 @pytest.mark.parametrize(
     ("pair", "expected"),
     [(("USD", "SEK"), Decimal("10")), (("SEK", "USD"), Decimal("0.1"))],
 )
-def test_riksbank_normal_path_returns_rate(monkeypatch, tmp_path, pair, expected) -> None:
+def test_riksbank_normal_path_returns_rate(
+    monkeypatch, tmp_path, pair, expected
+) -> None:
     # Riksbank SEKUSDPMI quotes SEK per 1 USD, so USD->SEK is the value as published.
     _respond(monkeypatch, body=_riksbank_body(CONTROL, 10.0))
 
@@ -131,7 +148,11 @@ def test_riksbank_normal_path_returns_rate(monkeypatch, tmp_path, pair, expected
         (RIKSBANK_PAIR, [{"value": 10.0}], ValueError),
         (RIKSBANK_PAIR, [{"date": "2025-04-16", "value": "n/a"}], ValueError),
         (RIKSBANK_PAIR, [{"date": "2025-04-16", "value": [10.0]}], TypeError),
-        (RIKSBANK_PAIR, {"data": [{"date": "2025-04-16", "value": "n/a"}]}, InvalidOperation),
+        (
+            RIKSBANK_PAIR,
+            {"data": [{"date": "2025-04-16", "value": "n/a"}]},
+            InvalidOperation,
+        ),
         (("SEK", "USD"), [{"date": "2025-04-16", "value": 0}], DivisionByZero),
         (RIKSBANK_PAIR, ["not-a-row"], AttributeError),
     ],
@@ -145,7 +166,9 @@ def test_riksbank_normal_path_returns_rate(monkeypatch, tmp_path, pair, expected
         "row-not-a-dict",
     ],
 )
-def test_malformed_row_raises_unavailable(monkeypatch, tmp_path, pair, payload, cause) -> None:
+def test_malformed_row_raises_unavailable(
+    monkeypatch, tmp_path, pair, payload, cause
+) -> None:
     _respond(monkeypatch, body=json.dumps(payload).encode())
 
     with pytest.raises(RateProviderUnavailableError, match="Riksbank") as excinfo:
@@ -211,7 +234,9 @@ def test_ecb_observation_is_matched_to_its_period_by_key(
     # The key is the period's index, so key order must not matter. USD->EUR is 1 / 1.25.
     _respond(monkeypatch, body=_ecb_series(observations, TWO_PERIODS))
 
-    assert get_rate(CONTROL, *ECB_PAIR, db_path=tmp_path / "currens.db") == Decimal("0.8")
+    assert get_rate(CONTROL, *ECB_PAIR, db_path=tmp_path / "currens.db") == Decimal(
+        "0.8"
+    )
 
 
 @pytest.mark.parametrize(
@@ -250,7 +275,14 @@ def test_ecb_series_that_does_not_line_up_raises_unavailable(
         (("SEK", "USD"), b'[{"date": "2025-04-16", "value": -10}]'),
         (("EUR", "USD"), _ecb_body(CONTROL, 0)),
     ],
-    ids=["zero", "negative", "infinity", "overflow-to-infinity", "negative-reversed", "ecb-zero"],
+    ids=[
+        "zero",
+        "negative",
+        "infinity",
+        "overflow-to-infinity",
+        "negative-reversed",
+        "ecb-zero",
+    ],
 )
 def test_rate_that_is_not_finite_and_positive_raises_unavailable(
     monkeypatch, tmp_path, pair, body
@@ -263,8 +295,26 @@ def test_rate_that_is_not_finite_and_positive_raises_unavailable(
 
 @pytest.mark.parametrize(
     "body",
-    [b"5", b"true", b"null", b'""', b"{}", b'{"data": null}', b'{"data": 5}', b'{"data": {}}'],
-    ids=["number", "boolean", "null", "string", "empty-object", "data-null", "data-number", "data-object"],
+    [
+        b"5",
+        b"true",
+        b"null",
+        b'""',
+        b"{}",
+        b'{"data": null}',
+        b'{"data": 5}',
+        b'{"data": {}}',
+    ],
+    ids=[
+        "number",
+        "boolean",
+        "null",
+        "string",
+        "empty-object",
+        "data-null",
+        "data-number",
+        "data-object",
+    ],
 )
 def test_riksbank_body_that_is_not_a_list_raises_unavailable(
     monkeypatch, tmp_path, body
@@ -290,13 +340,25 @@ def test_ecb_null_body_raises_unavailable(monkeypatch, tmp_path) -> None:
         (RIKSBANK_PAIR, b'[{"date": "2025-04-16", "value": null}]'),
         (RIKSBANK_PAIR, b'[{"date": "2025-04-16", "value": NaN}]'),
         (ECB_PAIR, _ecb_series({"0": [None]}, [{"id": "2025-04-16"}])),
-        (ECB_PAIR, b'{"dataSets": [{"series": {"0:0:0:0:0": {"observations": {"0": [NaN]}}}}],'
-                   b' "structure": {"dimensions": {"observation": [{"values": [{"id": "2025-04-16"}]}]}}}'),
+        (
+            ECB_PAIR,
+            b'{"dataSets": [{"series": {"0:0:0:0:0": {"observations": {"0": [NaN]}}}}],'
+            b' "structure": {"dimensions": {"observation": [{"values": [{"id": "2025-04-16"}]}]}}}',
+        ),
         (ECB_PAIR, _ecb_series({}, [])),
     ],
-    ids=["riksbank-empty-list", "riksbank-null", "riksbank-nan", "ecb-null", "ecb-nan", "ecb-empty-series"],
+    ids=[
+        "riksbank-empty-list",
+        "riksbank-null",
+        "riksbank-nan",
+        "ecb-null",
+        "ecb-nan",
+        "ecb-empty-series",
+    ],
 )
-def test_provider_saying_no_rate_raises_not_published(monkeypatch, tmp_path, pair, body) -> None:
+def test_provider_saying_no_rate_raises_not_published(
+    monkeypatch, tmp_path, pair, body
+) -> None:
     # A null or NaN value is the provider's "no rate", so the caller may walk back a day.
     _respond(monkeypatch, body=body)
 
@@ -309,10 +371,14 @@ def test_provider_saying_no_rate_raises_not_published(monkeypatch, tmp_path, pai
     [("n/a", ValueError), ([1.25], TypeError)],
     ids=["non-numeric-value", "wrong-value-type"],
 )
-def test_ecb_malformed_value_raises_unavailable(monkeypatch, tmp_path, value, cause) -> None:
+def test_ecb_malformed_value_raises_unavailable(
+    monkeypatch, tmp_path, value, cause
+) -> None:
     _respond(monkeypatch, body=_ecb_series({"0": [value]}, [{"id": "2025-04-16"}]))
 
-    with pytest.raises(RateProviderUnavailableError, match="EuropeanCentralBank") as excinfo:
+    with pytest.raises(
+        RateProviderUnavailableError, match="EuropeanCentralBank"
+    ) as excinfo:
         get_rate(CONTROL, *ECB_PAIR, db_path=tmp_path / "currens.db")
 
     assert isinstance(excinfo.value.__cause__, cause)

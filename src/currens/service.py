@@ -32,7 +32,9 @@ _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "db" / "exchange_rates.db"
 # (id, name, iso_code) rows seeded into every cache's `currencies` table.
-DEFAULT_CURRENCIES = tuple((currency_id, name, iso_code) for currency_id, iso_code, name in CURRENCIES)
+DEFAULT_CURRENCIES = tuple(
+    (currency_id, name, iso_code) for currency_id, iso_code, name in CURRENCIES
+)
 EUR_CURRENCY_ID = 1
 USD_CURRENCY_ID = 2
 SEK_CURRENCY_ID = 3
@@ -139,7 +141,9 @@ def store_rates(
     configure_service_database(currens_db_path)
     for name, value in (("source", source), ("origin", origin)):
         if not isinstance(value, str):
-            raise TypeError(f"store_rates' {name} must be a string, not {type(value).__name__}.")
+            raise TypeError(
+                f"store_rates' {name} must be a string, not {type(value).__name__}."
+            )
         if not value.strip():
             raise ValueError(f"store_rates needs a non-empty {name}.")
     checked = [_checked_rate_row(row) for row in rates]
@@ -181,7 +185,9 @@ def _refuse_reverse_rows(
             _stored_record(connection, base_id, rate_id, when) is not None
         )
         if not own_present:
-            label = f"{when.isoformat()} {_code_from_id(base_id)}->{_code_from_id(rate_id)}"
+            label = (
+                f"{when.isoformat()} {_code_from_id(base_id)}->{_code_from_id(rate_id)}"
+            )
             reverse = _stored_record(connection, rate_id, base_id, when)
             if reverse is not None:
                 raise ValueError(
@@ -190,13 +196,17 @@ def _refuse_reverse_rows(
                     " as its reciprocal; this row is refused."
                 )
             if (when, rate_id, base_id) in seen:
-                raise ValueError(f"{label}: the batch also holds the reverse pair for this date.")
+                raise ValueError(
+                    f"{label}: the batch also holds the reverse pair for this date."
+                )
         seen.add((when, base_id, rate_id))
 
 
 def _checked_rate_row(row: object) -> tuple[date, int, int, Decimal]:
     if isinstance(row, (str, bytes)) or not isinstance(row, Sequence) or len(row) != 4:
-        raise TypeError(f"each rate must be a (date, base, rate, Decimal) row, not {row!r}.")
+        raise TypeError(
+            f"each rate must be a (date, base, rate, Decimal) row, not {row!r}."
+        )
     when, base_code, rate_code, rate = row
     label = f"{when} {str(base_code).upper()}->{str(rate_code).upper()}"
     if not isinstance(base_code, str) or not isinstance(rate_code, str):
@@ -204,7 +214,9 @@ def _checked_rate_row(row: object) -> tuple[date, int, int, Decimal]:
     if isinstance(when, datetime) or not isinstance(when, date):
         raise TypeError(f"{label}: the date must be a date, not {type(when).__name__}.")
     if not isinstance(rate, Decimal):
-        raise TypeError(f"{label}: the rate must be a Decimal, not {type(rate).__name__}.")
+        raise TypeError(
+            f"{label}: the rate must be a Decimal, not {type(rate).__name__}."
+        )
     try:
         base_id = _currency_id_from_code(base_code)
         rate_id = _currency_id_from_code(rate_code)
@@ -213,7 +225,9 @@ def _checked_rate_row(row: object) -> tuple[date, int, int, Decimal]:
     except UnsupportedCurrencyError as exc:
         raise UnsupportedCurrencyError(f"{label}: {exc}") from exc
     if base_id == rate_id:
-        raise ValueError(f"{label}: a same-currency pair is never stored; its rate is 1.")
+        raise ValueError(
+            f"{label}: a same-currency pair is never stored; its rate is 1."
+        )
     if not _is_usable_rate(rate):
         raise ValueError(f"{label}: rate {rate} is not finite and positive.")
     return when, base_id, rate_id, rate
@@ -233,7 +247,9 @@ def ensure_rates(
         if base_currency_id == rate_currency_id:
             continue
         _require_provider_route(base_currency_id, rate_currency_id)
-        if _has_complete_coverage(base_currency_id, rate_currency_id, start_date, end_date):
+        if _has_complete_coverage(
+            base_currency_id, rate_currency_id, start_date, end_date
+        ):
             continue
         _fetch_and_store_pair(
             base_currency_id=base_currency_id,
@@ -284,7 +300,9 @@ def ensure_rates_for_dates(
             if _lookup_rate(base_currency_id, rate_currency_id, current_date) is None
         ]
         if unresolved_dates:
-            missing_labels = ", ".join(value.isoformat() for value in unresolved_dates[:5])
+            missing_labels = ", ".join(
+                value.isoformat() for value in unresolved_dates[:5]
+            )
             raise RateNotPublishedError(
                 "Exchange rate provider did not return exact-date coverage for "
                 f"{base_currency}->{target_currency}. Missing dates include: {missing_labels}"
@@ -305,7 +323,9 @@ def has_rate(
         return True
     if not _has_provider_route(base_currency_id, rate_currency_id):
         return False
-    return _lookup_rate(base_currency_id, rate_currency_id, calculation_date) is not None
+    return (
+        _lookup_rate(base_currency_id, rate_currency_id, calculation_date) is not None
+    )
 
 
 def provider_for(base_currency: str, target_currency: str) -> RateProvider:
@@ -410,7 +430,9 @@ def get_rates_for_period(
     db_path: str | Path | None = None,
 ) -> list[ExchangeRateRecord]:
     configure_service_database(db_path)
-    ensure_rates([(base_currency, target_currency)], start_date, end_date, db_path=db_path)
+    ensure_rates(
+        [(base_currency, target_currency)], start_date, end_date, db_path=db_path
+    )
     base_currency_id = _currency_id_from_code(base_currency)
     rate_currency_id = _currency_id_from_code(target_currency)
 
@@ -439,7 +461,9 @@ def get_rates_for_period(
         row_date = _coerce_date(row["exchange_rate_date"])
         if row_date in seen_dates:
             continue
-        if not isinstance(row["value"], (int, float)) or not _is_usable_rate(row["value"]):
+        if not isinstance(row["value"], (int, float)) or not _is_usable_rate(
+            row["value"]
+        ):
             continue
         seen_dates.add(row_date)
         records.append(_record_from_row(row))
@@ -486,10 +510,14 @@ def _migrate(connection: sqlite3.Connection) -> None:
     # Nullable provenance columns (#23); rows cached before keep NULLs. Checked on every
     # open, not gated on user_version: the collector's --recreate drops and recreates the
     # table without them while the version in the file header stays at 2.
-    existing = {row[1] for row in connection.execute("PRAGMA table_info(exchange_rates)")}
+    existing = {
+        row[1] for row in connection.execute("PRAGMA table_info(exchange_rates)")
+    }
     for column, sql_type in _PROVENANCE_COLUMNS:
         if column not in existing:
-            connection.execute(f"ALTER TABLE exchange_rates ADD COLUMN {column} {sql_type}")
+            connection.execute(
+                f"ALTER TABLE exchange_rates ADD COLUMN {column} {sql_type}"
+            )
     if version < 2:
         connection.execute("PRAGMA user_version = 2")
 
@@ -524,8 +552,10 @@ def _delete_invalid_riksbank_rows(connection: sqlite3.Connection) -> None:
         """,
         (
             SEK_CURRENCY_ID,
-            USD_CURRENCY_ID, SEK_CURRENCY_ID,
-            SEK_CURRENCY_ID, USD_CURRENCY_ID,
+            USD_CURRENCY_ID,
+            SEK_CURRENCY_ID,
+            SEK_CURRENCY_ID,
+            USD_CURRENCY_ID,
         ),
     )
 
@@ -540,7 +570,9 @@ def _currency_id_from_code(currency_code: str) -> int:
     return get_currency_id_by_iso_code(currency_code)
 
 
-def _lookup_rate(base_currency_id: int, rate_currency_id: int, calculation_date: date) -> Decimal | None:
+def _lookup_rate(
+    base_currency_id: int, rate_currency_id: int, calculation_date: date
+) -> Decimal | None:
     record = _lookup_record(base_currency_id, rate_currency_id, calculation_date)
     return None if record is None else record.rate
 
@@ -549,10 +581,14 @@ def _lookup_record(
     base_currency_id: int, rate_currency_id: int, calculation_date: date
 ) -> ExchangeRateRecord | None:
     with _connect(_CURRENT_DB_PATH) as connection:
-        direct = _stored_record(connection, base_currency_id, rate_currency_id, calculation_date)
+        direct = _stored_record(
+            connection, base_currency_id, rate_currency_id, calculation_date
+        )
         if direct is not None:
             return direct
-        inverse = _stored_record(connection, rate_currency_id, base_currency_id, calculation_date)
+        inverse = _stored_record(
+            connection, rate_currency_id, base_currency_id, calculation_date
+        )
         if inverse is not None:
             # Served as the reciprocal of the stored row, so relative to the provider's own
             # quote it is inverted exactly when the stored row was not.
@@ -690,7 +726,9 @@ def _fetch_and_store_pair(
                     record.rate_currency_id,
                     float(record.rate),
                     record.series_id,
-                    None if record.fetched_at is None else record.fetched_at.isoformat(),
+                    None
+                    if record.fetched_at is None
+                    else record.fetched_at.isoformat(),
                     None if record.inverted is None else int(record.inverted),
                     record.origin,
                 )
@@ -779,7 +817,9 @@ def _require_provider_route(
     return provider
 
 
-def _check_riksbank_gaps(missing: list[date], base_currency_id: int, rate_currency_id: int) -> None:
+def _check_riksbank_gaps(
+    missing: list[date], base_currency_id: int, rate_currency_id: int
+) -> None:
     """Raise RateProviderUnavailableError if a missing Riksbank date may still get a rate (#22).
 
     An empty Riksbank answer reads as "not published", which lets a caller walk back a day.

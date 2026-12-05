@@ -9,6 +9,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES_DIR = ROOT / "locales"
+
+
 def _source_msgids() -> set[str]:
     # Parse rather than regex-match, so any quoting style and implicitly concatenated
     # literals are found, matching what pybabel extracts.
@@ -68,14 +70,18 @@ def test_collector_works_without_setup_translation(tmp_path) -> None:
     assert "Database initialization complete." in result.stdout
 
 
-def test_setup_translation_switches_collector_messages_to_greek(monkeypatch, capsys) -> None:
+def test_setup_translation_switches_collector_messages_to_greek(
+    monkeypatch, capsys
+) -> None:
     import builtins
 
     from currens.collector import core
     from currens.utils import multilanguage_support
 
     # Put back exactly what was there, including the absence of a builtin `_`.
-    monkeypatch.setattr(multilanguage_support, "_translation", multilanguage_support._translation)
+    monkeypatch.setattr(
+        multilanguage_support, "_translation", multilanguage_support._translation
+    )
     if hasattr(builtins, "_"):
         monkeypatch.setattr(builtins, "_", builtins._)
     else:

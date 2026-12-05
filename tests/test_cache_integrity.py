@@ -121,7 +121,9 @@ def test_repeated_identical_row_is_accepted(monkeypatch, tmp_path) -> None:
 # --- 2. dates absent from the cache --------------------------------------------------------
 
 
-def test_date_absent_from_the_cache_is_fetched_from_the_provider(monkeypatch, tmp_path) -> None:
+def test_date_absent_from_the_cache_is_fetched_from_the_provider(
+    monkeypatch, tmp_path
+) -> None:
     currens_db = tmp_path / "currens.db"
     _seed_cache(currens_db, [("Riksbank", "2025-04-16", 2, 3, 10.0)])
 
@@ -137,11 +139,15 @@ def test_date_absent_from_the_cache_is_fetched_from_the_provider(monkeypatch, tm
 # --- 3. rows already in the cache ---------------------------------------------------------
 
 
-@pytest.mark.parametrize("bad_value", [0.0, -10.0, float("inf")], ids=["zero", "negative", "infinity"])
+@pytest.mark.parametrize(
+    "bad_value", [0.0, -10.0, float("inf")], ids=["zero", "negative", "infinity"]
+)
 @pytest.mark.parametrize(
     "pair", [("USD", "SEK"), ("SEK", "USD")], ids=["direct", "inverse"]
 )
-def test_bad_cached_rate_is_treated_as_missing(monkeypatch, tmp_path, bad_value, pair) -> None:
+def test_bad_cached_rate_is_treated_as_missing(
+    monkeypatch, tmp_path, bad_value, pair
+) -> None:
     currens_db = tmp_path / "currens.db"
     # Source "legacy" so the Riksbank migration does not delete it first.
     _seed_cache(currens_db, [("legacy", "2025-04-16", 2, 3, bad_value)])
@@ -213,7 +219,9 @@ def test_collector_stores_nothing_from_a_bad_ecb_answer(
 # --- review follow-ups on #21 -------------------------------------------------------------
 
 
-def test_rates_for_period_returns_one_usable_rate_per_date(monkeypatch, tmp_path) -> None:
+def test_rates_for_period_returns_one_usable_rate_per_date(
+    monkeypatch, tmp_path
+) -> None:
     currens_db = tmp_path / "currens.db"
     _seed_cache(currens_db, [("legacy", "2025-04-16", 2, 3, 0.0)])
     _respond(monkeypatch, [{"date": "2025-04-16", "value": 10}])

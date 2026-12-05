@@ -37,7 +37,9 @@ def _ecb_body(value: float) -> bytes:
     )
 
 
-def test_riksbank_fetch_records_series_time_and_direction(monkeypatch, tmp_path) -> None:
+def test_riksbank_fetch_records_series_time_and_direction(
+    monkeypatch, tmp_path
+) -> None:
     _answer(monkeypatch, b'[{"date":"2025-04-16","value":10.0}]')
     before = datetime.now(UTC)
 
@@ -62,18 +64,25 @@ def test_ecb_fetch_records_the_series_actually_requested(monkeypatch, tmp_path) 
     assert record.inverted is True
 
 
-def test_reverse_lookup_flips_inverted_and_keeps_the_rest(monkeypatch, tmp_path) -> None:
+def test_reverse_lookup_flips_inverted_and_keeps_the_rest(
+    monkeypatch, tmp_path
+) -> None:
     db = tmp_path / "c.db"
     _answer(monkeypatch, _ecb_body(11.0))
     stored = get_rate_record(DAY, "EUR", "SEK", db_path=db)
 
-    served = get_rate_record(DAY, "SEK", "EUR", db_path=db)  # from the cached EUR->SEK row
+    served = get_rate_record(
+        DAY, "SEK", "EUR", db_path=db
+    )  # from the cached EUR->SEK row
 
     assert stored.inverted is False
     assert served.inverted is True
     assert (served.base_currency_id, served.rate_currency_id) == (3, 1)
     assert served.rate == get_rate(DAY, "SEK", "EUR", db_path=db)
-    assert (served.series_id, served.fetched_at) == (stored.series_id, stored.fetched_at)
+    assert (served.series_id, served.fetched_at) == (
+        stored.series_id,
+        stored.fetched_at,
+    )
 
 
 def test_get_rates_for_period_carries_provenance(monkeypatch, tmp_path) -> None:
@@ -81,7 +90,11 @@ def test_get_rates_for_period_carries_provenance(monkeypatch, tmp_path) -> None:
 
     (record,) = get_rates_for_period("EUR", "SEK", DAY, DAY, db_path=tmp_path / "c.db")
 
-    assert (record.series_id, record.inverted, record.origin) == ("EXR/D.SEK.EUR.SP00.A", False, "provider")
+    assert (record.series_id, record.inverted, record.origin) == (
+        "EXR/D.SEK.EUR.SP00.A",
+        False,
+        "provider",
+    )
 
 
 def test_v1_cache_is_migrated_and_old_rows_keep_nulls(tmp_path) -> None:
@@ -103,7 +116,9 @@ def test_v1_cache_is_migrated_and_old_rows_keep_nulls(tmp_path) -> None:
     record = get_rate_record(DAY, "EUR", "SEK", db_path=db)
 
     assert record.rate == Decimal("11.0")
-    assert (record.series_id, record.fetched_at, record.inverted, record.origin) == (None,) * 4
+    assert (record.series_id, record.fetched_at, record.inverted, record.origin) == (
+        None,
+    ) * 4
     with sqlite3.connect(db) as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
 
@@ -111,7 +126,11 @@ def test_v1_cache_is_migrated_and_old_rows_keep_nulls(tmp_path) -> None:
 def test_identity_record(tmp_path) -> None:
     record = get_rate_record(DAY, "SEK", "SEK", db_path=tmp_path / "c.db")
 
-    assert (record.rate, record.source, record.series_id) == (Decimal("1"), "identity", None)
+    assert (record.rate, record.source, record.series_id) == (
+        Decimal("1"),
+        "identity",
+        None,
+    )
 
 
 @pytest.mark.parametrize("pair", [("USD", "SEK"), ("SEK", "USD")])
@@ -119,7 +138,9 @@ def test_get_rate_is_unchanged_by_provenance(monkeypatch, tmp_path, pair) -> Non
     _answer(monkeypatch, b'[{"date":"2025-04-16","value":10.0}]')
     db = tmp_path / "c.db"
 
-    assert get_rate(DAY, *pair, db_path=db) == get_rate_record(DAY, *pair, db_path=db).rate
+    assert (
+        get_rate(DAY, *pair, db_path=db) == get_rate_record(DAY, *pair, db_path=db).rate
+    )
 
 
 def test_recreated_table_regains_the_columns_despite_user_version_2(tmp_path) -> None:
@@ -144,10 +165,16 @@ def test_recreated_table_regains_the_columns_despite_user_version_2(tmp_path) ->
 
 @pytest.mark.parametrize(
     ("column", "bad_value"),
-    [("fetched_at", "yesterday"), ("fetched_at", "2025-04-16T10:00:00"), ("fetched_at", 1700000000)],
+    [
+        ("fetched_at", "yesterday"),
+        ("fetched_at", "2025-04-16T10:00:00"),
+        ("fetched_at", 1700000000),
+    ],
     ids=["unparseable-time", "naive-time", "numeric-time"],
 )
-def test_unreadable_provenance_reads_as_unknown_and_never_blocks_the_rate(tmp_path, column, bad_value) -> None:
+def test_unreadable_provenance_reads_as_unknown_and_never_blocks_the_rate(
+    tmp_path, column, bad_value
+) -> None:
     db = tmp_path / "c.db"
     get_rate_record(DAY, "SEK", "SEK", db_path=db)
     with sqlite3.connect(db) as connection:
