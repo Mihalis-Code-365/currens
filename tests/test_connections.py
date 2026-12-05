@@ -8,6 +8,7 @@ open warns (`ResourceWarning: unclosed database`, an error in callers that run t
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import date
 from decimal import Decimal
 
@@ -21,6 +22,7 @@ from currens import (
     has_rate,
     store_rates,
 )
+from currens import service
 from currens.apis import rate_sources
 
 DAY = date(2024, 1, 2)
@@ -77,3 +79,42 @@ def test_a_failed_write_still_closes_its_connection(opened, tmp_path) -> None:
 
     assert opened
     assert all(_is_closed(connection) for connection in opened)
+
+
+def test_a_fetch_closes_the_connection_that_caches_its_rows(
+    opened, monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(
+        service,
+        "get_exchange_rates_from_european_central_bank",
+        lambda *args: [{"date": DAY.isoformat(), "value": 11.2}],
+    )
+    configure_service_database(tmp_path / "cache.db")
+    opened.clear()
+
+    assert get_rate(DAY, "EUR", "SEK") == Decimal("11.2")
+
+    assert opened
+    assert all(_is_closed(connection) for connection in opened)
+
+
+def test_a_refused_batch_rolls_back_before_closing(opened, tmp_path) -> None:
+    db = tmp_path / "cache.db"
+    configure_service_database(db)
+    store_rates([(DAY, "USD", "SEK", Decimal("10.5"))], source="test", origin="test")
+    other_day = date(2024, 1, 3)
+
+    # The first row is fine; the second is refused, so neither may be written.
+    with pytest.raises(ValueError, match="reverse"):
+        store_rates(
+            [
+                (other_day, "USD", "SEK", Decimal("10.6")),
+                (DAY, "SEK", "USD", Decimal("0.1")),
+            ],
+            source="test",
+            origin="test",
+        )
+
+    with closing(sqlite3.connect(db)) as connection:
+        count = connection.execute("SELECT COUNT(*) FROM exchange_rates").fetchone()[0]
+    assert count == 1
