@@ -73,11 +73,12 @@ Ids never change and are never reused.
 
 ## Installation
 
-Not on PyPI yet; install from GitHub, pinned to a commit:
-
 ```bash
-uv add "currens @ git+https://github.com/Nikolaos-Paximadakis/currens.git@<commit>"
+uv add currens        # or: pip install currens
 ```
+
+While currens is `0.x`, pin the minor version (`currens>=0.1,<0.2`): a minor release may change
+the public API.
 
 For development, from a checkout:
 
