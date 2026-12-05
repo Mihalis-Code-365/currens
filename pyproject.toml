@@ -76,6 +76,9 @@ reportUnnecessaryTypeIgnoreComment = "error"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+# Any warning fails the test. An exception names the exact message and why; there are none.
+filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [

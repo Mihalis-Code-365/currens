@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import sqlite3
+from contextlib import closing
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -99,7 +100,7 @@ def test_get_rates_for_period_carries_provenance(monkeypatch, tmp_path) -> None:
 
 def test_v1_cache_is_migrated_and_old_rows_keep_nulls(tmp_path) -> None:
     db = tmp_path / "c.db"
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.executescript(
             """
             CREATE TABLE currencies (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL,
@@ -119,7 +120,7 @@ def test_v1_cache_is_migrated_and_old_rows_keep_nulls(tmp_path) -> None:
     assert (record.series_id, record.fetched_at, record.inverted, record.origin) == (
         None,
     ) * 4
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
 
 
@@ -147,7 +148,7 @@ def test_recreated_table_regains_the_columns_despite_user_version_2(tmp_path) ->
     # The legacy collector's --recreate (removed in #35) recreated the table at user_version 2.
     db = tmp_path / "c.db"
     get_rate_record(DAY, "SEK", "SEK", db_path=db)
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.executescript(
             """
             DROP TABLE exchange_rates;
@@ -177,7 +178,7 @@ def test_unreadable_provenance_reads_as_unknown_and_never_blocks_the_rate(
 ) -> None:
     db = tmp_path / "c.db"
     get_rate_record(DAY, "SEK", "SEK", db_path=db)
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             # The column name comes from this test's own parametrize.
             f"INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"  # noqa: S608

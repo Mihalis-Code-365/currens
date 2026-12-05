@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -34,7 +35,7 @@ def _refuse_network(monkeypatch):
 
 
 def _rows(db: Path) -> int:
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         return connection.execute("SELECT COUNT(*) FROM exchange_rates").fetchone()[0]
 
 
@@ -216,7 +217,7 @@ def test_replacing_clears_a_fetched_rows_provenance(tmp_path) -> None:
         origin="o",
         currens_db_path=db,
     )
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             "UPDATE exchange_rates SET series_id = 'EXR', fetched_at = '2024-01-02T16:00:00+00:00',"
             " inverted = 0"
@@ -350,7 +351,7 @@ def test_inputs_of_the_wrong_type_are_a_type_error(
 
 def test_an_old_cache_without_provenance_columns_is_upserted_in_place(tmp_path) -> None:
     db = tmp_path / "old.db"
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.executescript(
             """
             CREATE TABLE currencies (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL,
@@ -389,7 +390,7 @@ def test_re_storing_a_direction_already_cached_is_allowed_beside_its_reverse(
         origin="o",
         currens_db_path=db,
     )
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             "INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"
             " target_currency_id, value) VALUES ('ECB', '2024-01-02', 2, 1, 0.9)"
@@ -410,7 +411,7 @@ def test_an_unusable_reverse_row_does_not_block_a_store(tmp_path) -> None:
     db = tmp_path / "c.db"
     with using_service_database(db):  # creates the cache's schema
         pass
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             "INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"
             " target_currency_id, value) VALUES ('ECB', '2024-01-02', 1, 2, 0)"

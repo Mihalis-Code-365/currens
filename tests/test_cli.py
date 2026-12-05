@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import builtins
 import sqlite3
+from contextlib import closing
 from datetime import date
 from decimal import Decimal
 
@@ -31,24 +32,24 @@ def _restore_translation(monkeypatch):
 
 
 def _columns(db) -> set[str]:
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         return {
             row[1] for row in connection.execute("PRAGMA table_info(exchange_rates)")
         }
 
 
 def _user_version(db) -> int:
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         return connection.execute("PRAGMA user_version").fetchone()[0]
 
 
 def _currency_count(db) -> int:
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         return connection.execute("SELECT count(*) FROM currencies").fetchone()[0]
 
 
 def _rate_count(db) -> int:
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         return connection.execute("SELECT count(*) FROM exchange_rates").fetchone()[0]
 
 
