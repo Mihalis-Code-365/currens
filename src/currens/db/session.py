@@ -27,7 +27,9 @@ engine = _build_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
-def configure_database(*, database_url: str | None = None, db_path: str | Path | None = None):
+def configure_database(
+    *, database_url: str | None = None, db_path: str | Path | None = None
+):
     global DATABASE_URL, engine, SessionLocal
 
     if database_url and db_path:

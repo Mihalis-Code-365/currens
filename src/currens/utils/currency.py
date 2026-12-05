@@ -44,8 +44,12 @@ CURRENCIES: tuple[tuple[int, str, str], ...] = (
     (30, "ZAR", "South African rand"),
 )
 
-_CURRENCY_IDS_TO_ISO_CODES = {currency_id: iso_code for currency_id, iso_code, _ in CURRENCIES}
-_ISO_CODES_TO_CURRENCY_IDS = {iso_code: currency_id for currency_id, iso_code, _ in CURRENCIES}
+_CURRENCY_IDS_TO_ISO_CODES = {
+    currency_id: iso_code for currency_id, iso_code, _ in CURRENCIES
+}
+_ISO_CODES_TO_CURRENCY_IDS = {
+    iso_code: currency_id for currency_id, iso_code, _ in CURRENCIES
+}
 
 
 def get_currency_iso_code_by_id(currency_id: int) -> str:
@@ -59,4 +63,6 @@ def get_currency_id_by_iso_code(currency_code: str) -> int:
     try:
         return _ISO_CODES_TO_CURRENCY_IDS[currency_code.upper()]
     except KeyError as exc:
-        raise UnsupportedCurrencyError(f"Unsupported currency '{currency_code}'.") from exc
+        raise UnsupportedCurrencyError(
+            f"Unsupported currency '{currency_code}'."
+        ) from exc
