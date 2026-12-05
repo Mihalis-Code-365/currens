@@ -1,16 +1,35 @@
 [project]
 name = "currens"
 version = "0.1.0"
-description = "Collection of tools for working with currency data"
+description = "A local SQLite cache of official ECB and Riksbank exchange rates, used in-process"
 readme = "README.md"
 requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nikos Paximadakis" }]
+keywords = ["exchange rates", "currency", "forex", "ECB", "Riksbank", "cache", "sqlite"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
     # zoneinfo reads the system tz database, which Windows lacks.
     "tzdata>=2025.2",
 ]
 
+[project.urls]
+Repository = "https://github.com/Mihalis-Code-365/currens"
+Issues = "https://github.com/Mihalis-Code-365/currens/issues"
+
 [build-system]
-requires = ["setuptools>=61.0"]
+# 77: the SPDX `license` expression and `license-files` (PEP 639).
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

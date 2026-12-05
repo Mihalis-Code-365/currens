@@ -11,7 +11,14 @@
 - loading rates a caller already holds (`store_rates`)
 - an in-process Python API
 
-## Public Service API
+## Public API
+
+The public API is what the top-level `currens` package exports (its `__all__`): the functions
+below, `ExchangeRateRecord`, `RateProvider` and the three error classes. Import them from
+`currens`, e.g. `from currens import get_rate`. Submodules (`currens.service`, `currens.apis`,
+`currens.utils`, `currens.__main__`) and `_`-prefixed names are internal and may change in any
+release. currens is `0.x`: a minor release may still change the public API, and the changelog
+will say so.
 
 - `ensure_rates(pairs, start_date, end_date, db_path=None)`
 - `ensure_rates_for_dates(pairs, required_dates, db_path=None)`
@@ -32,18 +39,37 @@
   and a row whose reverse pair is already cached for that date is refused.
 - `configure_service_database(db_path=None)`: point currens at your own SQLite cache for all later
   calls, creating the file and its schema if needed. With no argument it only makes sure the current
-  cache (by default the one inside the package) exists. See [Database](#database).
+  cache (by default the one in the user's cache folder) exists. See [Database](#database).
 - `using_service_database(db_path)`: a context manager that points currens at a cache for the
   block and restores the previous path afterwards, without touching that file. Useful in tests, or
   wherever one block needs a different cache.
 
 Currencies at the API boundary use ISO codes, e.g. `EUR`, `USD`, `SEK`.
 
+Types and errors:
+
+- `ExchangeRateRecord`: a frozen dataclass: `exchange_rate_date`, `rate` (`Decimal`), `source`,
+  `base_currency_id`, `rate_currency_id`, and the provenance fields above.
+- `RateProvider`: `Literal["ECB", "Riksbank"]`, what `provider_for` returns.
+- `RateNotPublishedError` (a `ValueError`): the provider answered and publishes no rate for that
+  date, e.g. a holiday or weekend. The only error after which walking back to an earlier day
+  makes sense.
+- `RateProviderUnavailableError`: the answer is unknown, not missing: the provider could not be
+  reached or its answer could not be understood, or a recent Riksbank bank day has no rate yet.
+  Worth retrying later.
+- `UnsupportedCurrencyError` (a `ValueError`): an unknown code, or a pair without EUR or SEK.
+
 ## Installation
 
+Not on PyPI yet; install from GitHub, pinned to a commit:
+
 ```bash
-cd currens
-uv venv
+uv add "currens @ git+https://github.com/Mihalis-Code-365/currens.git@<commit>"
+```
+
+For development, from a checkout:
+
+```bash
 uv sync
 ```
 
