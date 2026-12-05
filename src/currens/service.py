@@ -10,7 +10,7 @@ import math
 import os
 import sqlite3
 import sys
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
 from typing import Iterable, Iterator, Literal
 from zoneinfo import ZoneInfo
 
@@ -605,10 +605,20 @@ def _delete_invalid_riksbank_rows(connection: sqlite3.Connection) -> None:
     )
 
 
-def _connect(db_path: Path) -> sqlite3.Connection:
+@contextmanager
+def _connect(db_path: Path) -> Generator[sqlite3.Connection]:
+    """Open the cache for one transaction: commit on success, roll back on error, then close.
+
+    `with sqlite3.connect(...)` alone only commits or rolls back; the connection would stay
+    open (a `ResourceWarning`, and on Windows a locked file) until garbage-collected.
+    """
     connection = sqlite3.connect(db_path)
-    connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        connection.row_factory = sqlite3.Row
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 
 def _currency_id_from_code(currency_code: str) -> int:

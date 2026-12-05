@@ -5,6 +5,14 @@ All notable changes to currens are recorded here. The format follows
 [Semantic Versioning](https://semver.org/): while currens is `0.x`, a minor release may change the
 public API (see README, "Public API"), and the entry says so.
 
+## [Unreleased]
+
+### Fixed
+
+- Every call now closes the SQLite connection it opens. Before, each call left one open until the
+  garbage collector ran: a `ResourceWarning: unclosed database` (an error in test suites run with
+  `-W error`) and, on Windows, a cache file that stayed locked.
+
 ## [0.1.0] - 2026-12-05
 
 The first release on PyPI.
@@ -27,4 +35,5 @@ The first release on PyPI.
 - `python -m currens --init | --recreate [--db PATH]` creates or resets a cache.
 - Greek and English messages for the CLI, shipped in the wheel.
 
+[Unreleased]: https://github.com/Nikolaos-Paximadakis/currens/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Nikolaos-Paximadakis/currens/releases/tag/v0.1.0
