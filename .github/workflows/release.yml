@@ -1,5 +1,5 @@
 # Publishes with PyPI Trusted Publishing: no API token is stored anywhere (#35).
-#   Run it by hand (Actions -> release -> Run workflow) to publish to TestPyPI.
+#   Run it by hand from main (Actions -> release -> Run workflow) to publish to TestPyPI.
 #   Push a tag vX.Y.Z matching pyproject's version to publish to PyPI.
 name: release
 
@@ -54,7 +54,8 @@ jobs:
 
   testpypi:
     name: Publish to TestPyPI
-    if: github.event_name == 'workflow_dispatch'
+    # Only a manual run from main: the first upload of a version is the one TestPyPI keeps.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -75,7 +76,8 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    if: github.ref_type == 'tag'
+    # Only a pushed tag: a manual run started on a tag ref must not publish to PyPI.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
     environment:

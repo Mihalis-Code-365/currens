@@ -35,7 +35,7 @@ the `pypi` / `testpypi` environments are configured for owner `Nikolaos-Paximada
 
 1. A release PR sets `version` in `pyproject.toml` and dates its `CHANGELOG.md` entry
    (`tests/test_changelog.py` requires an entry for the current version).
-2. After merging, run the workflow by hand (Actions → release → Run workflow) to publish to TestPyPI,
+2. After merging, run the workflow by hand on `main` (Actions → release → Run workflow) to publish to TestPyPI,
    and try `uv run --isolated --no-project --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match --with currens==X.Y.Z python -m currens --help`.
 3. Tag the merge commit `vX.Y.Z` and push the tag: the workflow checks the tag matches the version
    and publishes to PyPI.
