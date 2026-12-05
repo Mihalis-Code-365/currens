@@ -26,6 +26,7 @@ dependencies = [
 [project.urls]
 Repository = "https://github.com/Nikolaos-Paximadakis/currens"
 Issues = "https://github.com/Nikolaos-Paximadakis/currens/issues"
+Changelog = "https://github.com/Nikolaos-Paximadakis/currens/blob/main/CHANGELOG.md"
 
 [build-system]
 # 77: the SPDX `license` expression and `license-files` (PEP 639).
