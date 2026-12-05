@@ -27,6 +27,19 @@ uv run ruff check src/
 uv run ruff format src/
 ```
 
+## Releasing (#35)
+
+CI (`.github/workflows/ci.yml`) runs ruff and pytest on Linux, macOS and Windows for every PR.
+`.github/workflows/release.yml` publishes with PyPI Trusted Publishing (no token; publishers and
+the `pypi` / `testpypi` environments are configured for owner `Nikolaos-Paximadakis`):
+
+1. A release PR sets `version` in `pyproject.toml` and dates its `CHANGELOG.md` entry
+   (`tests/test_changelog.py` requires an entry for the current version).
+2. After merging, run the workflow by hand (Actions → release → Run workflow) to publish to TestPyPI,
+   and try `uv run --isolated --no-project --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match --with currens==X.Y.Z python -m currens --help`.
+3. Tag the merge commit `vX.Y.Z` and push the tag: the workflow checks the tag matches the version
+   and publishes to PyPI.
+
 ## Architecture
 
 **Runtime flow:** calling application → `currens.service` → `apis/rate_sources.py` + local SQLite cache. currens is a standalone ECB/Riksbank rate cache; it contains no code for any particular app

@@ -18,7 +18,8 @@ below, `ExchangeRateRecord`, `RateProvider` and the three error classes. Import 
 `currens`, e.g. `from currens import get_rate`. Submodules (`currens.service`, `currens.apis`,
 `currens.utils`, `currens.__main__`) and `_`-prefixed names are internal and may change in any
 release. currens is `0.x`: a minor release may still change the public API, and the changelog
-will say so. Arguments after `*` are keyword-only.
+will say so ([CHANGELOG.md](https://github.com/Nikolaos-Paximadakis/currens/blob/main/CHANGELOG.md)).
+Arguments after `*` are keyword-only.
 
 - `ensure_rates(pairs, start_date, end_date, *, db_path=None)`
 - `ensure_rates_for_dates(pairs, required_dates, *, db_path=None)`
