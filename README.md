@@ -13,6 +13,9 @@
 
 ## Public Service API
 
+- `configure_service_database(db_path=None)`: point currens at your own SQLite cache for the rest
+  of the process, creating the file and its schema if needed. With no argument it only makes sure
+  the current cache (by default the one inside the package) exists.
 - `ensure_rates(pairs, start_date, end_date, db_path=None)`
 - `ensure_rates_for_dates(pairs, required_dates, db_path=None)`
 - `get_rate(date, base_currency, target_currency, db_path=None)`
@@ -51,8 +54,10 @@ By default, `currens` stores its cache in:
 currens/src/currens/db/exchange_rates.db
 ```
 
-An application points `currens` at its own cache with `currens.service.configure_service_database(path)`, or per call
-(`db_path=` on lookups, `currens_db_path=` on `store_rates`).
+An application points `currens` at its own cache with `currens.configure_service_database(path)`. The
+`db_path=` argument on lookups and `currens_db_path=` on `store_rates` do the same thing, so the path
+they give stays in effect for later calls too, not only that one. To repoint currens only for a block,
+use `with currens.using_service_database(path):`.
 
 ## CLI Commands
 
