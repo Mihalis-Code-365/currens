@@ -1,9 +1,15 @@
+"""currens: a local SQLite cache of official ECB and Riksbank exchange rates.
+
+The names in `__all__` are the public API; submodules and `_`-prefixed names are internal.
+"""
+
 from currens.errors import (
     RateNotPublishedError,
     RateProviderUnavailableError,
     UnsupportedCurrencyError,
 )
 from currens.service import (
+    ExchangeRateRecord,
     RateProvider,
     configure_service_database,
     ensure_rates,
@@ -18,6 +24,7 @@ from currens.service import (
 )
 
 __all__ = [
+    "ExchangeRateRecord",
     "RateNotPublishedError",
     "RateProvider",
     "RateProviderUnavailableError",
