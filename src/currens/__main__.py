@@ -57,9 +57,9 @@ def main(argv: list[str] | None = None) -> None:
         _drop_tables(db_path)
     configure_service_database(db_path)
     if args.recreate:
-        print(_("Database recreated."))
+        print(_("Database recreated."))  # noqa: T201 - the CLI's own output
     else:
-        print(_("Database initialized."))
+        print(_("Database initialized."))  # noqa: T201 - the CLI's own output
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ def test_cli_works_without_a_builtin_underscore(tmp_path) -> None:
     import subprocess
     import sys
 
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - this interpreter, fixed arguments
         [sys.executable, "-m", "currens", "--init", "--db", str(tmp_path / "c.db")],
         capture_output=True,
         text=True,

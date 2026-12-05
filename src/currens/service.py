@@ -254,7 +254,7 @@ def _require_text(name: str, value: object) -> None:
 
 
 def _checked_rate_row(row: object) -> tuple[date, int, int, Decimal]:
-    if isinstance(row, (str, bytes)) or not is_sequence(row) or len(row) != 4:
+    if isinstance(row, str | bytes) or not is_sequence(row) or len(row) != 4:
         raise TypeError(
             f"each rate must be a (date, base, rate, Decimal) row, not {row!r}."
         )
@@ -496,7 +496,7 @@ def get_rates_for_period(
               AND target_currency_id = ?
               AND exchange_rate_date BETWEEN ? AND ?
             ORDER BY exchange_rate_date ASC, rowid ASC
-            """,
+            """,  # noqa: S608 - only the constant _RECORD_COLUMNS is interpolated
             (
                 base_currency_id,
                 rate_currency_id,
@@ -512,7 +512,7 @@ def get_rates_for_period(
         row_date = _coerce_date(row["exchange_rate_date"])
         if row_date in seen_dates:
             continue
-        if not isinstance(row["value"], (int, float)) or not _is_usable_rate(
+        if not isinstance(row["value"], int | float) or not _is_usable_rate(
             row["value"]
         ):
             continue
@@ -679,11 +679,11 @@ def _stored_record(
           AND target_currency_id = ?
           AND exchange_rate_date = ?
         ORDER BY rowid
-        """,
+        """,  # noqa: S608 - only the constant _RECORD_COLUMNS is interpolated
         (base_currency_id, rate_currency_id, calculation_date.isoformat()),
     ).fetchall()
     for row in rows:
-        if isinstance(row["value"], (int, float)) and _is_usable_rate(row["value"]):
+        if isinstance(row["value"], int | float) and _is_usable_rate(row["value"]):
             return _record_from_row(row)
     return None
 
@@ -1075,7 +1075,7 @@ def _coerce_date(value: object) -> date:
         return value
     if value is None:
         raise ValueError("Date value is required.")
-    return datetime.strptime(str(value), "%Y-%m-%d").date()
+    return datetime.strptime(str(value), "%Y-%m-%d").date()  # noqa: DTZ007 - only the date is kept
 
 
 def _code_from_id(currency_id: int) -> str:

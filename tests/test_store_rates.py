@@ -113,7 +113,7 @@ def test_the_error_names_the_pair(tmp_path) -> None:
 @pytest.mark.parametrize(
     "when",
     [
-        pytest.param(datetime(2024, 1, 2), id="datetime"),
+        pytest.param(datetime(2024, 1, 2), id="datetime"),  # noqa: DTZ001 - any datetime is refused
         pytest.param("2024-01-02", id="string"),
     ],
 )

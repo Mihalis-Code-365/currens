@@ -3,7 +3,6 @@ This module contains functions to fetch data from external APIs.
 """
 
 import json
-from datetime import datetime
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -73,22 +72,19 @@ def get_exchange_rates_from_european_central_bank(
     base_currency_id: int,
     rate_currency_id: int,
     start_date: str,
-    end_date: str | None = None,
+    end_date: str,
 ) -> list[dict[str, object]]:
     """
     Get exchange rates from the European Central Bank using SDMX-JSON
     :param base_currency_id: ID of the base currency (e.g., EUR)
     :param rate_currency_id: ID of the rate currency (e.g., SEK): units of it per 1 base unit
     :param start_date: Start date in YYYY-MM-DD
-    :param end_date: Optional end date, defaults to today
+    :param end_date: End date in YYYY-MM-DD
     :return: List of dicts with date and exchange rate value; empty when nothing is published
     :raises RateProviderUnavailableError: if the ECB could not be reached
     """
     base_currency: str = get_currency_iso_code_by_id(base_currency_id)
     rate_currency: str = get_currency_iso_code_by_id(rate_currency_id)
-    if end_date is None:
-        end_date = datetime.now().strftime("%Y-%m-%d")
-
     # API building blocks
     entrypoint = "https://data-api.ecb.europa.eu/service/"  # "https://data.ecb.europa.eu/sdmx/2.1/"
     resource = "data"
@@ -157,7 +153,8 @@ def _load_json(url: str) -> object:
     empty body), which both the Riksbank and the ECB use for dates without a published rate.
     """
     try:
-        with urlopen(url, timeout=10) as response:
+        # Every url is built in this module from a fixed https:// provider address.
+        with urlopen(url, timeout=10) as response:  # noqa: S310 - fixed https URLs
             status = response.status
             body = response.read()
     except HTTPError as exc:

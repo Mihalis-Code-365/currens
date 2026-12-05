@@ -99,7 +99,7 @@ def test_import_does_not_need_a_home_directory() -> None:
         "print('ok')\n"
     )
     env = {**os.environ, "PYTHONPATH": str(Path(service.__file__).resolve().parents[1])}
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - this interpreter, a script written above
         [sys.executable, "-c", script],
         capture_output=True,
         text=True,
