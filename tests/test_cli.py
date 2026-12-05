@@ -24,7 +24,7 @@ def _restore_translation(monkeypatch):
         multilanguage_support, "_translation", multilanguage_support._translation
     )
     if hasattr(builtins, "_"):
-        monkeypatch.setattr(builtins, "_", builtins._)
+        monkeypatch.setattr(builtins, "_", vars(builtins)["_"])
     else:
         monkeypatch.setattr(builtins, "_", None, raising=False)
         monkeypatch.delattr(builtins, "_")

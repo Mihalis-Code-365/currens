@@ -21,8 +21,8 @@ class _Response(io.BytesIO):
     def __enter__(self):
         return self
 
-    def __exit__(self, *exc_info):
-        return False
+    def __exit__(self, *exc_info: object) -> None:
+        return None
 
 
 def _answer(monkeypatch, body: bytes) -> None:

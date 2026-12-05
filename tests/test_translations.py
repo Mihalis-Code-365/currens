@@ -43,7 +43,9 @@ def test_compiled_catalog_covers_every_source_message(lang) -> None:
     # so an edited message would go untranslated without this check.
     catalog = gettext.translation("messages", localedir=LOCALES_DIR, languages=[lang])
     for msgid in sorted(_source_msgids()):
-        assert msgid in catalog._catalog, f"{lang}: missing translation for {msgid!r}"
+        # Only the parsed catalog tells "missing" from "translated to the same text" (en).
+        messages = catalog._catalog  # pyright: ignore[reportAttributeAccessIssue] - not in the stubs
+        assert msgid in messages, f"{lang}: missing translation for {msgid!r}"
         translated = catalog.gettext(msgid)
         assert _placeholders(translated) == _placeholders(msgid), f"{lang}: {msgid!r}"
 
@@ -81,7 +83,7 @@ def test_setup_translation_switches_messages_to_greek(monkeypatch) -> None:
         multilanguage_support, "_translation", multilanguage_support._translation
     )
     if hasattr(builtins, "_"):
-        monkeypatch.setattr(builtins, "_", builtins._)
+        monkeypatch.setattr(builtins, "_", vars(builtins)["_"])
     else:
         monkeypatch.setattr(builtins, "_", None, raising=False)
         monkeypatch.delattr(builtins, "_")
