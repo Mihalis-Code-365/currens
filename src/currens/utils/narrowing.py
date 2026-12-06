@@ -24,8 +24,10 @@ def is_sequence(value: object) -> TypeIs[Sequence[object]]:
 def item(value: object, key: str | int) -> object:
     """`value[key]` for a JSON object (str key) or array (int index).
 
-    Raises the `KeyError`, `IndexError` or `TypeError` that plain indexing of a wrong shape
-    would, so callers keep one `except` for every malformed response.
+    Raises `KeyError` for a missing object key, `IndexError` for an index out of range, and
+    `TypeError` for any other wrong shape (an int key on an object included, where plain
+    indexing would raise `KeyError`), so callers keep one `except` for every malformed
+    response.
     """
     if isinstance(key, str):
         if not is_mapping(value):

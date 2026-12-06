@@ -180,8 +180,7 @@ def test_unreadable_provenance_reads_as_unknown_and_never_blocks_the_rate(
     get_rate_record(DAY, "SEK", "SEK", db_path=db)
     with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
-            # The column name comes from this test's own parametrize.
-            f"INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"  # noqa: S608
+            f"INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"  # noqa: S608 - column is from this test's parametrize
             f" target_currency_id, value, {column}) VALUES ('ECB', '2025-04-16', 1, 3, 11.0, ?)",
             (bad_value,),
         )

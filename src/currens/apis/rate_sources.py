@@ -138,7 +138,7 @@ def get_exchange_rates_from_european_central_bank(
                     f"Unexpected ECB observation for {key} on {day}: {observation!r}"
                 )
             date_value_pairs.append({"date": day, "value": observation[0]})
-    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+    except (KeyError, IndexError, TypeError) as exc:
         raise RateProviderUnavailableError(
             f"Unexpected ECB response shape for {key}: {exc!r}"
         ) from exc
