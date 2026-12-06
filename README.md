@@ -2,6 +2,101 @@
 
 `currens` is a standalone exchange-rate cache for official ECB and Riksbank rates. It owns provider fetches, local FX caching and exact-date lookup, and is used in-process as a Python library.
 
+## Installation
+
+```bash
+uv add currens        # or: pip install currens
+```
+
+While currens is `0.x`, pin the minor version (`currens>=0.1,<0.2`): a minor release may change
+the public API.
+
+For development, from a checkout:
+
+```bash
+uv sync
+```
+
+## Quickstart
+
+```python
+from datetime import date, timedelta
+from decimal import Decimal
+
+import currens
+
+day = date(2025, 4, 16)
+
+# How many US dollars one euro buys on that day: a Decimal, fetched from the ECB
+# on first use and answered from the local cache after that.
+eur_usd = currens.get_rate(day, "EUR", "USD")
+
+# Any pair with SEK on one side (and no EUR) comes from the Riksbank.
+usd_sek = currens.get_rate(day, "USD", "SEK")
+
+# The same rate with where it came from.
+record = currens.get_rate_record(day, "EUR", "USD")
+print(record.rate, record.source, record.series_id, record.fetched_at)
+
+
+# Weekends and holidays have no rate: walk back to the last published day.
+def rate_on_or_before(day: date, base: str, target: str) -> tuple[date, Decimal]:
+    for back in range(10):
+        candidate = day - timedelta(days=back)
+        try:
+            return candidate, currens.get_rate(candidate, base, target)
+        except currens.RateNotPublishedError:
+            continue
+    raise LookupError(f"no {base}->{target} rate in the 10 days up to {day}")
+
+
+# Easter Saturday 2025: no rate on the Saturday or on Good Friday, so Thursday's.
+print(rate_on_or_before(date(2025, 4, 19), "EUR", "USD"))
+
+# Fetch the dates you will need up front, one provider request per pair.
+currens.ensure_rates_for_dates(
+    [("EUR", "USD"), ("USD", "SEK")], [date(2025, 4, 14), date(2025, 4, 15)]
+)
+```
+
+Two errors matter in practice. `RateNotPublishedError` means the provider answered and has
+no rate for that date (a weekend or holiday), so walking back a day makes sense.
+`RateProviderUnavailableError` means the answer is unknown: the provider could not be reached,
+or a recent Swedish bank day has no Riksbank rate yet. Retry later; don't walk back past it.
+A pair currens cannot serve raises `UnsupportedCurrencyError`.
+
+## Supported Pairs
+
+A pair needs EUR or SEK on one side, and both currencies from the list under
+[Currencies](https://github.com/Nikolaos-Paximadakis/currens#currencies):
+
+| Pair | Provider | Examples |
+|---|---|---|
+| EUR on either side (EUR/SEK included) | ECB euro reference rates | `EUR`→`USD`, `GBP`→`EUR` |
+| SEK on either side, no EUR | Riksbank daily rates | `USD`→`SEK`, `SEK`→`NOK` |
+| neither EUR nor SEK | none: `UnsupportedCurrencyError` | `USD`→`GBP` |
+
+currens does not derive cross rates: every rate is the one the central bank published (or its
+reciprocal, for the reverse direction). For `USD`→`GBP`, convert through EUR or SEK yourself
+and decide which official rates that calculation should use. `provider_for(base, target)` tells
+you which provider a pair goes to without fetching anything. A currency to itself is always 1.
+
+## Caching
+
+- Every lookup checks the local SQLite cache first and asks the provider only for what is missing.
+  A cached rate is kept and never fetched again: a published reference rate does not change.
+- A rate cached for one direction also answers the reverse pair (its reciprocal).
+- Only successful answers are cached. A date with no rate is asked again next time, so
+  a rate published later in the day is picked up.
+- `get_rate`, `get_rate_record` and `ensure_rates_for_dates` require a rate for every date they
+  are given. `ensure_rates` and `get_rates_for_period` require every weekday of the period, so a
+  provider holiday inside it raises `RateNotPublishedError`; use `ensure_rates_for_dates` for the
+  dates you actually need.
+- The ECB publishes its rates around 16:00 CET and the Riksbank in the afternoon (Stockholm time).
+  Asking for today's rate earlier raises `RateNotPublishedError`.
+- The cache lives in the user's cache folder by default; see [Database](https://github.com/Nikolaos-Paximadakis/currens#database)
+  for where, and for using a file of your own.
+
 ## What It Owns
 
 - ECB and Riksbank exchange-rate fetching
@@ -70,21 +165,6 @@ Ids never change and are never reused.
 1 EUR, 2 USD, 3 SEK, 4 AUD, 5 BRL, 6 CAD, 7 CHF, 8 CNY, 9 CZK, 10 DKK, 11 GBP, 12 HKD, 13 HUF,
 14 IDR, 15 ILS, 16 INR, 17 ISK, 18 JPY, 19 KRW, 20 MXN, 21 MYR, 22 NOK, 23 NZD, 24 PHP, 25 PLN,
 26 RON, 27 SGD, 28 THB, 29 TRY, 30 ZAR
-
-## Installation
-
-```bash
-uv add currens        # or: pip install currens
-```
-
-While currens is `0.x`, pin the minor version (`currens>=0.1,<0.2`): a minor release may change
-the public API.
-
-For development, from a checkout:
-
-```bash
-uv sync
-```
 
 ## Database
 
