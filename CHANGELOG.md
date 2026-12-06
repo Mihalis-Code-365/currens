@@ -11,12 +11,16 @@ public API (see README, "Public API"), and the entry says so.
 
 - currens ships `py.typed` (PEP 561), so type checkers use its annotations. The package is
   checked with pyright in strict mode.
+- README: Installation, Quickstart, Supported Pairs and Caching sections for new users. A test
+  runs the Quickstart code.
 
 ### Fixed
 
 - Every call now closes the SQLite connection it opens. Before, each call left one open until the
   garbage collector ran: a `ResourceWarning: unclosed database` (an error in test suites run with
   `-W error`) and, on Windows, a cache file that stayed locked.
+- An HTTP error from a provider no longer leaves its response open. On Python 3.14 this showed as
+  `ResourceWarning: Implicitly cleaning up <HTTPError ...>`.
 
 ## [0.1.0] - 2026-12-05
 
