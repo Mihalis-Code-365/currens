@@ -7,6 +7,8 @@ public API (see README, "Public API"), and the entry says so.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
 ### Added
 
 - currens ships `py.typed` (PEP 561), so type checkers use its annotations. The package is
@@ -44,5 +46,6 @@ The first release on PyPI.
 - `python -m currens --init | --recreate [--db PATH]` creates or resets a cache.
 - Greek and English messages for the CLI, shipped in the wheel.
 
-[Unreleased]: https://github.com/Nikolaos-Paximadakis/currens/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Nikolaos-Paximadakis/currens/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Nikolaos-Paximadakis/currens/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Nikolaos-Paximadakis/currens/releases/tag/v0.1.0
