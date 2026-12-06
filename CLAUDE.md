@@ -22,14 +22,22 @@ pybabel extract --project=currens --version=0.1.0 -o src/currens/locales/message
 pybabel update -i src/currens/locales/messages.pot -d src/currens/locales -D messages --no-fuzzy-matching --ignore-obsolete
 pybabel compile -d src/currens/locales -D messages --statistics
 
-# Lint & format (ruff is the configured tool)
-uv run ruff check src/
-uv run ruff format src/
+# Lint, format, type-check (CI runs all three on src and tests)
+uv run ruff check src tests
+uv run ruff format src tests
+uv run pyright                           # strict for src/, standard for tests/
 ```
+
+**Strictness (#35):** `src/` passes pyright strict and the package ships `py.typed`, so its
+annotations are part of the public contract. Untyped data (decoded JSON, caller rows) is typed
+`object` and narrowed with `currens.utils.narrowing`, never `Any`. An ignore names its rule and
+reason (`# pyright: ignore[rule] - why`, `# noqa: S608 - why`). pytest runs with
+`filterwarnings = ["error"]`: a test that opens an SQLite connection closes it
+(`with closing(sqlite3.connect(db)) as connection, connection:` commits, then closes).
 
 ## Releasing (#35)
 
-CI (`.github/workflows/ci.yml`) runs ruff and pytest on Linux, macOS and Windows for every PR.
+CI (`.github/workflows/ci.yml`) runs ruff, pyright and pytest on Linux, macOS and Windows for every PR.
 `.github/workflows/release.yml` publishes with PyPI Trusted Publishing (no token; publishers and
 the `pypi` / `testpypi` environments are configured for owner `Nikolaos-Paximadakis`):
 

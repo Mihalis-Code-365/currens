@@ -5,7 +5,10 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from currens.service import _current_db_path, configure_service_database
+from currens.service import (
+    _current_db_path,  # pyright: ignore[reportPrivateUsage] - currens' own CLI
+    configure_service_database,
+)
 from currens.utils.multilanguage_support import _, setup_translation
 
 
@@ -54,9 +57,9 @@ def main(argv: list[str] | None = None) -> None:
         _drop_tables(db_path)
     configure_service_database(db_path)
     if args.recreate:
-        print(_("Database recreated."))
+        print(_("Database recreated."))  # noqa: T201 - the CLI's own output
     else:
-        print(_("Database initialized."))
+        print(_("Database initialized."))  # noqa: T201 - the CLI's own output
 
 
 if __name__ == "__main__":

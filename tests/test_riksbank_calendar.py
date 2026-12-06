@@ -15,8 +15,8 @@ from currens import (
     RateProviderUnavailableError,
     ensure_rates,
     get_rate,
+    service,
 )
-from currens import service
 from currens.apis import rate_sources
 
 TODAY = date(2026, 11, 26)  # a Thursday

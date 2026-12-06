@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -77,7 +78,7 @@ def _ecb_series(values: list[float], periods: list[str]) -> dict:
 
 def _seed_cache(db_path: Path, rows: list[tuple[str, str, int, int, float]]) -> None:
     configure_service_database(db_path)
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection, connection:
         connection.executemany(
             "INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"
             " target_currency_id, value) VALUES (?, ?, ?, ?, ?)",

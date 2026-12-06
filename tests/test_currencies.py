@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import sqlite3
+from contextlib import closing
 from datetime import date
 from decimal import Decimal
 
@@ -31,8 +32,8 @@ class _Response(io.BytesIO):
     def __enter__(self):
         return self
 
-    def __exit__(self, *exc_info):
-        return False
+    def __exit__(self, *exc_info: object) -> None:
+        return None
 
 
 def _record_urls(monkeypatch, body: bytes) -> list[str]:
@@ -169,7 +170,7 @@ def test_existing_cache_gains_the_new_currency_rows(tmp_path) -> None:
 
     get_rate(DAY, "SEK", "SEK", db_path=db)
 
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         rows = connection.execute(
             "SELECT id, iso_code FROM currencies ORDER BY id"
         ).fetchall()
@@ -201,7 +202,7 @@ def test_cross_pair_is_refused_on_a_range_without_business_dates(
 
 def _cache_with_cross_pair_row(db) -> None:
     get_rate(DAY, "SEK", "SEK", db_path=db)  # creates the schema
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         gbp, nok = (
             connection.execute(
                 "SELECT id FROM currencies WHERE iso_code = ?", (code,)

@@ -33,4 +33,5 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check src tests
       - run: uv run ruff format --check src tests
+      - run: uv run pyright
       - run: uv run pytest -q

@@ -5,8 +5,7 @@ from __future__ import annotations
 import pytest
 
 import currens
-from currens import UnsupportedCurrencyError, provider_for
-from currens import service
+from currens import UnsupportedCurrencyError, provider_for, service
 from currens.apis import rate_sources
 
 
@@ -22,7 +21,7 @@ def no_io(monkeypatch, tmp_path):
     monkeypatch.setattr(service, "_ensure_schema", refuse)
     # A path that does not exist: a cache read or schema creation would have to create it.
     missing_db = tmp_path / "missing" / "c.db"
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", missing_db)
+    monkeypatch.setattr(service, "_configured_db_path", missing_db)
     yield
     assert not missing_db.parent.exists()
 

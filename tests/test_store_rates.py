@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -14,10 +15,10 @@ from currens import (
     UnsupportedCurrencyError,
     get_rate,
     get_rate_record,
+    service,
     store_rates,
     using_service_database,
 )
-from currens import service
 from currens.apis import rate_sources
 
 DAY = date(2024, 1, 2)
@@ -34,7 +35,7 @@ def _refuse_network(monkeypatch):
 
 
 def _rows(db: Path) -> int:
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         return connection.execute("SELECT COUNT(*) FROM exchange_rates").fetchone()[0]
 
 
@@ -113,7 +114,7 @@ def test_the_error_names_the_pair(tmp_path) -> None:
 @pytest.mark.parametrize(
     "when",
     [
-        pytest.param(datetime(2024, 1, 2), id="datetime"),
+        pytest.param(datetime(2024, 1, 2), id="datetime"),  # noqa: DTZ001 - any datetime is refused
         pytest.param("2024-01-02", id="string"),
     ],
 )
@@ -216,7 +217,7 @@ def test_replacing_clears_a_fetched_rows_provenance(tmp_path) -> None:
         origin="o",
         currens_db_path=db,
     )
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             "UPDATE exchange_rates SET series_id = 'EXR', fetched_at = '2024-01-02T16:00:00+00:00',"
             " inverted = 0"
@@ -236,38 +237,38 @@ def test_replacing_clears_a_fetched_rows_provenance(tmp_path) -> None:
 
 
 def test_using_service_database_points_and_restores(tmp_path) -> None:
-    before = service._CURRENT_DB_PATH
+    before = service._configured_db_path
     db = tmp_path / "c.db"
     with using_service_database(db) as resolved:
         assert resolved == db.resolve()
         store_rates([(DAY, "USD", "SEK", Decimal("10.5"))], source="f", origin="o")
     assert _rows(db) == 1
-    assert service._CURRENT_DB_PATH == before
+    assert service._configured_db_path == before
 
 
 def test_restores_after_an_exception(tmp_path) -> None:
-    before = service._CURRENT_DB_PATH
+    before = service._configured_db_path
     with pytest.raises(RuntimeError), using_service_database(tmp_path / "c.db"):
         raise RuntimeError("boom")
-    assert service._CURRENT_DB_PATH == before
+    assert service._configured_db_path == before
 
 
 def test_nested_blocks_restore_in_order(tmp_path) -> None:
-    before = service._CURRENT_DB_PATH
+    before = service._configured_db_path
     outer, inner = tmp_path / "a.db", tmp_path / "b.db"
     with using_service_database(outer):
         with using_service_database(inner):
-            assert service._CURRENT_DB_PATH == inner.resolve()
-        assert service._CURRENT_DB_PATH == outer.resolve()
-    assert service._CURRENT_DB_PATH == before
+            assert service._configured_db_path == inner.resolve()
+        assert service._configured_db_path == outer.resolve()
+    assert service._configured_db_path == before
 
 
 def test_exit_does_not_create_the_previous_file(tmp_path, monkeypatch) -> None:
     never = tmp_path / "never" / "c.db"
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", never)
+    monkeypatch.setattr(service, "_configured_db_path", never)
     with using_service_database(tmp_path / "other.db"):
         pass
-    assert service._CURRENT_DB_PATH == never
+    assert service._configured_db_path == never
     assert not never.parent.exists()
 
 
@@ -350,7 +351,7 @@ def test_inputs_of_the_wrong_type_are_a_type_error(
 
 def test_an_old_cache_without_provenance_columns_is_upserted_in_place(tmp_path) -> None:
     db = tmp_path / "old.db"
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.executescript(
             """
             CREATE TABLE currencies (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL,
@@ -389,7 +390,7 @@ def test_re_storing_a_direction_already_cached_is_allowed_beside_its_reverse(
         origin="o",
         currens_db_path=db,
     )
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             "INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"
             " target_currency_id, value) VALUES ('ECB', '2024-01-02', 2, 1, 0.9)"
@@ -410,7 +411,7 @@ def test_an_unusable_reverse_row_does_not_block_a_store(tmp_path) -> None:
     db = tmp_path / "c.db"
     with using_service_database(db):  # creates the cache's schema
         pass
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute(
             "INSERT INTO exchange_rates (source, exchange_rate_date, base_currency_id,"
             " target_currency_id, value) VALUES ('ECB', '2024-01-02', 1, 2, 0)"

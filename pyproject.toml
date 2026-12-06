@@ -38,13 +38,51 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 # Only the compiled catalogs: gettext reads .mo; the .po/.pot sources stay in the repo.
-currens = ["locales/*/LC_MESSAGES/*.mo"]
+# py.typed (PEP 561) tells type checkers to use currens' own annotations.
+currens = ["py.typed", "locales/*/LC_MESSAGES/*.mo"]
+
+[tool.ruff]
+target-version = "py313"  # match requires-python
+# No line-length rule: long explanatory comments are welcome.
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", "F",  # syntax, undefined names, unused imports
+    "B",                    # bugbear (incl. B905 zip strict, B023 loop closures)
+    "S",                    # security (S101: assert as a guard)
+    "DTZ",                  # naive datetimes
+    "RUF", "SIM", "PERF",   # correctness-adjacent idioms; RUF100 prunes stale noqa
+    "I", "UP",              # import order, modern syntax
+    "T20", "ERA",           # stray prints, commented-out code
+    "PTH",                  # pathlib
+    "FBT",                  # boolean positional arguments
+]
+# Not selected on purpose: ANN (pyright strict covers it), PL (style, not defects), E501.
+
+[tool.ruff.lint.per-file-ignores]
+# pytest asserts; boolean params in fixtures/parametrize; Greek CLI text is meant to be Greek.
+"tests/**" = ["S101", "FBT", "RUF001"]
+
+[tool.pyright]
+# The package is checked strict; tests at standard for now (strict is a later ratchet, #35).
+include = ["src", "tests"]
+strict = ["src"]
+pythonVersion = "3.13"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+enableTypeIgnoreComments = false  # an ignore must be `# pyright: ignore[rule]` with a reason
+reportUnnecessaryTypeIgnoreComment = "error"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+# Any warning fails the test. An exception names the exact message and why; there are none.
+filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.1.1",
     "ruff>=0.11.2",
 ]

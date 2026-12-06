@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import date
 from decimal import Decimal
 
@@ -13,10 +14,10 @@ from currens import (
     UnsupportedCurrencyError,
     configure_service_database,
     has_rate,
+    service,
     store_rates,
     using_service_database,
 )
-from currens import service
 from currens.apis import rate_sources
 
 DAY = date(2024, 1, 2)
@@ -43,7 +44,7 @@ def test_it_creates_the_cache_and_its_folder(tmp_path) -> None:
     configure_service_database(db)
 
     assert db.is_file()
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         tables = {
             row[0] for row in connection.execute("SELECT name FROM sqlite_master")
         }

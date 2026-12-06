@@ -78,7 +78,7 @@ def test_no_home_fails_only_when_the_default_is_used(monkeypatch, tmp_path) -> N
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
     monkeypatch.setattr(Path, "home", classmethod(no_home))
-    monkeypatch.setattr(service, "_CURRENT_DB_PATH", None)
+    monkeypatch.setattr(service, "_configured_db_path", None)
 
     with pytest.raises(RuntimeError, match="configure_service_database"):
         service.configure_service_database()
@@ -99,7 +99,7 @@ def test_import_does_not_need_a_home_directory() -> None:
         "print('ok')\n"
     )
     env = {**os.environ, "PYTHONPATH": str(Path(service.__file__).resolve().parents[1])}
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - this interpreter, a script written above
         [sys.executable, "-c", script],
         capture_output=True,
         text=True,

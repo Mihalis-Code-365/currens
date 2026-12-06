@@ -7,6 +7,11 @@ public API (see README, "Public API"), and the entry says so.
 
 ## [Unreleased]
 
+### Added
+
+- currens ships `py.typed` (PEP 561), so type checkers use its annotations. The package is
+  checked with pyright in strict mode.
+
 ### Fixed
 
 - Every call now closes the SQLite connection it opens. Before, each call left one open until the
