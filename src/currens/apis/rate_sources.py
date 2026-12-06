@@ -158,6 +158,9 @@ def _load_json(url: str) -> object:
             status = response.status
             body = response.read()
     except HTTPError as exc:
+        # An HTTPError is also an open response; close it, since the chained cause keeps
+        # it alive (Python 3.14 warns about an HTTPError collected unclosed).
+        exc.close()
         raise RateProviderUnavailableError(
             f"Rate provider returned HTTP {exc.code} for {url}"
         ) from exc
