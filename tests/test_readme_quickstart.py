@@ -28,6 +28,10 @@ def _published(start: str, end: str, value: float) -> list[dict[str, object]]:
     return rows
 
 
+def _no_network(*_args: object) -> object:
+    raise AssertionError("the Quickstart test must not reach the network")
+
+
 def test_quickstart_runs_and_walks_back_over_easter(monkeypatch, capsys) -> None:
     def fake_ecb(_base_id: int, _rate_id: int, start: str, end: str) -> object:
         return _published(start, end, 1.1355)
@@ -39,6 +43,9 @@ def test_quickstart_runs_and_walks_back_over_easter(monkeypatch, capsys) -> None
         service, "get_exchange_rates_from_european_central_bank", fake_ecb
     )
     monkeypatch.setattr(service, "get_exchange_rates_from_riksbank", fake_riksbank)
+    # The Riksbank calendar is asked only for recent dates; refuse it, so no edit to the
+    # Quickstart can make this test reach the network.
+    monkeypatch.setattr(service, "get_swedish_bank_days", _no_network)
 
     exec(compile(_quickstart_code(), "README.md#quickstart", "exec"), {})  # noqa: S102 - runs the repo's own README code
 

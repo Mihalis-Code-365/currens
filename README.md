@@ -50,7 +50,7 @@ def rate_on_or_before(day: date, base: str, target: str) -> tuple[date, Decimal]
     raise LookupError(f"no {base}->{target} rate in the 10 days up to {day}")
 
 
-# Easter Saturday 2025: no rate on the Saturday or on Good Friday, so Thursday's.
+# Saturday 19 April 2025 (Easter weekend): no rate that day or on Good Friday, so Thursday's.
 print(rate_on_or_before(date(2025, 4, 19), "EUR", "USD"))
 
 # Fetch the dates you will need up front, one provider request per pair.
@@ -60,9 +60,12 @@ currens.ensure_rates_for_dates(
 ```
 
 Two errors matter in practice. `RateNotPublishedError` means the provider answered and has
-no rate for that date (a weekend or holiday), so walking back a day makes sense.
+no rate for that date: a weekend, a holiday, or a date not published yet (today before the
+afternoon fixing, or a future date). Walking back a day makes sense for a past date, but for
+today it silently gives yesterday's rate, so decide whether that is what you want.
 `RateProviderUnavailableError` means the answer is unknown: the provider could not be reached,
-or a recent Swedish bank day has no Riksbank rate yet. Retry later; don't walk back past it.
+or a recent Swedish bank day has no Riksbank rate yet (only the Riksbank has this late-publication
+check; a late ECB fixing reads as not published). Retry later; don't walk back past it.
 A pair currens cannot serve raises `UnsupportedCurrencyError`.
 
 ## Supported Pairs
@@ -79,15 +82,20 @@ A pair needs EUR or SEK on one side, and both currencies from the list under
 currens does not derive cross rates: every rate is the one the central bank published (or its
 reciprocal, for the reverse direction). For `USD`→`GBP`, convert through EUR or SEK yourself
 and decide which official rates that calculation should use. `provider_for(base, target)` tells
-you which provider a pair goes to without fetching anything. A currency to itself is always 1.
+you which provider a pair goes to without fetching anything. `get_rate` returns 1 for a
+currency to itself (`provider_for` raises `ValueError` for one, since no provider serves it).
 
 ## Caching
 
-- Every lookup checks the local SQLite cache first and asks the provider only for what is missing.
-  A cached rate is kept and never fetched again: a published reference rate does not change.
+- Every lookup checks the local SQLite cache first and asks the provider only when something is
+  missing. A published reference rate does not change, so a cached one is never stale. A request
+  covers a span of dates (the whole period for `ensure_rates` and `get_rates_for_period`, the
+  first to the last missing date for `ensure_rates_for_dates`), so dates already cached inside it
+  may be fetched again and replaced with the same rate.
 - A rate cached for one direction also answers the reverse pair (its reciprocal).
-- Only successful answers are cached. A date with no rate is asked again next time, so
-  a rate published later in the day is picked up.
+- Only successful answers are cached, and all or nothing: a request where any required date has
+  no rate stores none of them. A date with no rate is asked again next time, so a rate published
+  later in the day is picked up.
 - `get_rate`, `get_rate_record` and `ensure_rates_for_dates` require a rate for every date they
   are given. `ensure_rates` and `get_rates_for_period` require every weekday of the period, so a
   provider holiday inside it raises `RateNotPublishedError`; use `ensure_rates_for_dates` for the

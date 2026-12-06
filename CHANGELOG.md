@@ -11,8 +11,8 @@ public API (see README, "Public API"), and the entry says so.
 
 - currens ships `py.typed` (PEP 561), so type checkers use its annotations. The package is
   checked with pyright in strict mode.
-- README: Installation, Quickstart, Supported Pairs and Caching sections for new users. A test
-  runs the Quickstart code.
+- README: Quickstart, Supported Pairs and Caching sections for new users, with Installation moved
+  up. A test runs the Quickstart code.
 
 ### Fixed
 
